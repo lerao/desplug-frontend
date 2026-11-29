@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { catchError, map, of, startWith, switchMap, combineLatest, forkJoin, BehaviorSubject } from 'rxjs';
 import { PlanoAulaService, PlanoAula, FeedbackPratico, FeedbackPraticoRequest } from '../services/plano-aula.service';
@@ -69,7 +69,11 @@ export class DetalhesPlanoPage {
   readonly downloadError = signal<string | null>(null);
   private readonly generatedPdfPlanId = signal<number | null>(null);
   accountNoticeVisible = false;
-  usuarioLogado = !!this.authService.sessaoAtual();
+  readonly usuarioLogado = computed(() => !!this.authService.sessaoAtual());
+  readonly professorLogado = computed(() => {
+    const perfil = this.authService.sessaoAtual()?.perfil;
+    return perfil === 'ROLE_PROFESSOR' || perfil === 'ROLE_PROFESSOR_PENDING';
+  });
 
   // estados do formulário de comentários
   exibirFormFeedback = false;
@@ -246,6 +250,14 @@ export class DetalhesPlanoPage {
 
   downloadPlan(planoId: number): void {
     if (!Number.isInteger(planoId) || planoId <= 0 || this.isDownloading()) {
+      return;
+    }
+
+    if (!this.authService.obterTokenValido() || !this.professorLogado()) {
+      void this.appDialog.alert(
+        'Somente professores logados podem baixar o plano de aula.',
+        'Acesso restrito'
+      );
       return;
     }
 

@@ -10,37 +10,39 @@
     </div>
 
     <ng-template #downloadCard>
-      @if (planIdForDownload; as planoId) {
-        <ion-card class="section-card download-card">
-          <ion-card-content>
-            <ion-button
-              expand="block"
-              [color]="isPdfGeneratedFor(planoId) ? 'success' : 'primary'"
-              class="download-button"
-              [disabled]="isDownloading()"
-              (click)="downloadPlan(planoId)"
-            >
-              @if (isDownloading()) {
-                <ion-spinner slot="start" name="crescent"></ion-spinner>
-              } @else if (isPdfGeneratedFor(planoId)) {
-                <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
-              } @else {
-                <ion-icon slot="start" name="download-outline"></ion-icon>
+      @if (professorLogado()) {
+        @if (planIdForDownload; as planoId) {
+          <ion-card class="section-card download-card">
+            <ion-card-content>
+              <ion-button
+                expand="block"
+                [color]="isPdfGeneratedFor(planoId) ? 'success' : 'primary'"
+                class="download-button"
+                [disabled]="isDownloading()"
+                (click)="downloadPlan(planoId)"
+              >
+                @if (isDownloading()) {
+                  <ion-spinner slot="start" name="crescent"></ion-spinner>
+                } @else if (isPdfGeneratedFor(planoId)) {
+                  <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+                } @else {
+                  <ion-icon slot="start" name="download-outline"></ion-icon>
+                }
+                {{
+                  isDownloading()
+                    ? 'Gerando PDF...'
+                    : isPdfGeneratedFor(planoId)
+                      ? 'PDF gerado'
+                      : 'Baixar plano de aula'
+                }}
+              </ion-button>
+              <p class="download-hint">A primeira geração pode demorar um pouco mais.</p>
+              @if (downloadError(); as error) {
+                <p class="download-error" role="alert">{{ error }}</p>
               }
-              {{
-                isDownloading()
-                  ? 'Gerando PDF...'
-                  : isPdfGeneratedFor(planoId)
-                    ? 'PDF gerado'
-                    : 'Baixar plano de aula'
-              }}
-            </ion-button>
-            <p class="download-hint">A primeira geração pode demorar um pouco mais.</p>
-            @if (downloadError(); as error) {
-              <p class="download-error" role="alert">{{ error }}</p>
-            }
-          </ion-card-content>
-        </ion-card>
+            </ion-card-content>
+          </ion-card>
+        }
       }
     </ng-template>
 
@@ -51,7 +53,7 @@
         <div class="cover-overlay"></div>
         <div class="cover-info">
           <div class="badge-row">
-            <ion-badge *ngIf="usuarioLogado" class="tag-principal">
+            <ion-badge *ngIf="usuarioLogado()" class="tag-principal">
               {{ plano.status === 'Publicado' ? 'Disponível' : plano.status }}
             </ion-badge>
             <ion-badge *ngIf="plano.isGeradoIA" class="tag-ia">Adaptado com IA</ion-badge>
@@ -190,7 +192,7 @@
               Comentários ({{ status.feedbacks.length }})
             </h2>
 
-            <ion-button *ngIf="usuarioLogado && !exibirFormFeedback" fill="clear" class="btn-comentar"
+            <ion-button *ngIf="usuarioLogado() && !exibirFormFeedback" fill="clear" class="btn-comentar"
               (click)="alternarFormFeedback()">
               <ion-icon name="add-outline"></ion-icon>
               Comentar
@@ -201,7 +203,7 @@
             Nenhum comentário encontrado.
           </p>
 
-          <div *ngIf="usuarioLogado && exibirFormFeedback" class="feedback-form-container">
+          <div *ngIf="usuarioLogado() && exibirFormFeedback" class="feedback-form-container">
 
             <h3 class="feedback-form-title">
               {{ idComentario !== null ? 'Editar comentário' : 'Novo comentário' }}
@@ -280,7 +282,7 @@
         </ion-card-content>
       </ion-card>
 
-      <ion-card *ngIf="!usuarioLogado" class="section-card cta-card" aria-labelledby="next-step-title">
+      <ion-card *ngIf="!usuarioLogado()" class="section-card cta-card" aria-labelledby="next-step-title">
         <div class="cta-ai">
           <div>
             <div class="cta-ai-header">
