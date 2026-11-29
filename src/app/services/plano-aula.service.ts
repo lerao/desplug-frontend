@@ -51,6 +51,11 @@ export interface PlanoAulaResponse {
   statusPublicacao: string;
 }
 
+export interface PlanoAulaDownloadResponse {
+  idPlano: number;
+  urlDownload: string;
+}
+
 // Estrutura dos planos retornados pela API
 export interface PlanoAulaApiResponse {
   id: number;
@@ -218,6 +223,13 @@ export class PlanoAulaService {
       `${this.apiUrl}/plano-aula/${id}`
     ).pipe(
       map(plano => this.montarPlano(plano))
+    );
+  }
+
+  getPlanDownloadUrl(id: number): Observable<PlanoAulaDownloadResponse> {
+    return this.http.get<PlanoAulaDownloadResponse>(
+      `${this.apiUrl}/plano-aula/${id}/download`,
+      { timeout: 120_000 }
     );
   }
 

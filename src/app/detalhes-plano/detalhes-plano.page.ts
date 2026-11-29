@@ -65,6 +65,8 @@ export class DetalhesPlanoPage {
     })
   );
 
+  isDownloading = false;
+  downloadError: string | null = null;
   accountNoticeVisible = false;
   usuarioLogado = !!this.authService.sessaoAtual();
 
@@ -232,6 +234,49 @@ export class DetalhesPlanoPage {
     }
   }
 
+  downloadPlan(planoId: number): void {
+    if (!Number.isInteger(planoId) || planoId <= 0 || this.isDownloading) {
+      return;
+    }
+
+    this.isDownloading = true;
+    this.downloadError = null;
+
+    this.planoAulaService.getPlanDownloadUrl(planoId).subscribe({
+      next: (response) => {
+        let link: HTMLAnchorElement | undefined;
+        try {
+          if (!response.urlDownload?.trim()) {
+            this.downloadError = 'A API não retornou um endereço de download.';
+            return;
+          }
+
+          const downloadUrl = new URL(response.urlDownload, document.baseURI);
+          if (downloadUrl.protocol !== 'https:' && downloadUrl.protocol !== 'http:') {
+            this.downloadError = 'A API retornou um endereço de download inválido.';
+            return;
+          }
+
+          link = document.createElement('a');
+          link.href = downloadUrl.href;
+          link.hidden = true;
+          document.body.appendChild(link);
+          link.click();
+        } catch (error) {
+          console.error('Erro ao iniciar o download do plano:', error);
+          this.downloadError = 'Não foi possível iniciar o download do plano.';
+        } finally {
+          link?.remove();
+          this.isDownloading = false;
+        }
+      },
+      error: (error) => {
+        console.error('Erro ao gerar o download do plano:', error);
+        this.downloadError = 'Não foi possível gerar o PDF. Tente novamente.';
+        this.isDownloading = false;
+      }
+    });
+  }
 
   // executa a exclusão após a confirmação
   private confirmarExclusaoFeedback(id: number): void {

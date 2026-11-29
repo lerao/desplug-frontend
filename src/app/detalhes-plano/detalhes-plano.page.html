@@ -29,6 +29,24 @@
       <ion-card class="section-card title-card">
         <ion-card-content>
           <h1 id="plan-title" class="plan-name">{{ plano.titulo }}</h1>
+          <ion-button
+            expand="block"
+            color="primary"
+            class="download-button"
+            [disabled]="isDownloading"
+            (click)="downloadPlan(plano.id)"
+          >
+            @if (isDownloading) {
+              <ion-spinner slot="start" name="crescent"></ion-spinner>
+            } @else {
+              <ion-icon slot="start" name="download-outline"></ion-icon>
+            }
+            {{ isDownloading ? 'Gerando PDF...' : 'Baixar plano em PDF' }}
+          </ion-button>
+          <p class="download-hint">A primeira geração pode demorar um pouco mais.</p>
+          @if (downloadError) {
+            <p class="download-error" role="alert">{{ downloadError }}</p>
+          }
         </ion-card-content>
       </ion-card>
 
