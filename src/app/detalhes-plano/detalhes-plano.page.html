@@ -9,6 +9,39 @@
       <p>Carregando os detalhes do plano...</p>
     </div>
 
+    @if (planIdForDownload; as planoId) {
+      <ion-card class="section-card download-card">
+        <ion-card-content>
+          <ion-button
+            expand="block"
+            [color]="isPdfGeneratedFor(planoId) ? 'success' : 'primary'"
+            class="download-button"
+            [disabled]="isDownloading"
+            (click)="downloadPlan(planoId)"
+          >
+            @if (isDownloading) {
+              <ion-spinner slot="start" name="crescent"></ion-spinner>
+            } @else if (isPdfGeneratedFor(planoId)) {
+              <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+            } @else {
+              <ion-icon slot="start" name="download-outline"></ion-icon>
+            }
+            {{
+              isDownloading
+                ? 'Gerando PDF...'
+                : isPdfGeneratedFor(planoId)
+                  ? 'PDF gerado'
+                  : 'Baixar plano de aula'
+            }}
+          </ion-button>
+          <p class="download-hint">A primeira geração pode demorar um pouco mais.</p>
+          @if (downloadError) {
+            <p class="download-error" role="alert">{{ downloadError }}</p>
+          }
+        </ion-card-content>
+      </ion-card>
+    }
+
     <ng-container *ngIf="status.plano as plano">
 
       <section class="hero-cover">
@@ -29,24 +62,6 @@
       <ion-card class="section-card title-card">
         <ion-card-content>
           <h1 id="plan-title" class="plan-name">{{ plano.titulo }}</h1>
-          <ion-button
-            expand="block"
-            color="primary"
-            class="download-button"
-            [disabled]="isDownloading"
-            (click)="downloadPlan(plano.id)"
-          >
-            @if (isDownloading) {
-              <ion-spinner slot="start" name="crescent"></ion-spinner>
-            } @else {
-              <ion-icon slot="start" name="download-outline"></ion-icon>
-            }
-            {{ isDownloading ? 'Gerando PDF...' : 'Baixar plano em PDF' }}
-          </ion-button>
-          <p class="download-hint">A primeira geração pode demorar um pouco mais.</p>
-          @if (downloadError) {
-            <p class="download-error" role="alert">{{ downloadError }}</p>
-          }
         </ion-card-content>
       </ion-card>
 
