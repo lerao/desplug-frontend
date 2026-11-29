@@ -67,6 +67,7 @@ export class DetalhesPlanoPage {
 
   isDownloading = false;
   downloadError: string | null = null;
+  private generatedPdfPlanId: number | null = null;
   accountNoticeVisible = false;
   usuarioLogado = !!this.authService.sessaoAtual();
 
@@ -79,6 +80,10 @@ export class DetalhesPlanoPage {
   get planIdForDownload(): number | null {
     const id = Number(this.route.snapshot.paramMap.get('id'));
     return Number.isInteger(id) && id > 0 ? id : null;
+  }
+
+  isPdfGeneratedFor(planoId: number): boolean {
+    return this.generatedPdfPlanId === planoId;
   }
 
   salvarFeedback = {
@@ -251,6 +256,11 @@ export class DetalhesPlanoPage {
       next: (response) => {
         let link: HTMLAnchorElement | undefined;
         try {
+          if (response.idPlano !== planoId) {
+            this.downloadError = 'A API retornou um PDF de outro plano.';
+            return;
+          }
+
           if (!response.urlDownload?.trim()) {
             this.downloadError = 'A API não retornou um endereço de download.';
             return;
@@ -262,6 +272,7 @@ export class DetalhesPlanoPage {
             return;
           }
 
+          this.generatedPdfPlanId = planoId;
           link = document.createElement('a');
           link.href = downloadUrl.href;
           link.hidden = true;

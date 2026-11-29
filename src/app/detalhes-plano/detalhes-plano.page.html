@@ -14,17 +14,25 @@
         <ion-card-content>
           <ion-button
             expand="block"
-            color="primary"
+            [color]="isPdfGeneratedFor(planoId) ? 'success' : 'primary'"
             class="download-button"
             [disabled]="isDownloading"
             (click)="downloadPlan(planoId)"
           >
             @if (isDownloading) {
               <ion-spinner slot="start" name="crescent"></ion-spinner>
+            } @else if (isPdfGeneratedFor(planoId)) {
+              <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
             } @else {
               <ion-icon slot="start" name="download-outline"></ion-icon>
             }
-            {{ isDownloading ? 'Gerando PDF...' : 'Baixar plano de aula' }}
+            {{
+              isDownloading
+                ? 'Gerando PDF...'
+                : isPdfGeneratedFor(planoId)
+                  ? 'PDF gerado'
+                  : 'Baixar plano de aula'
+            }}
           </ion-button>
           <p class="download-hint">A primeira geração pode demorar um pouco mais.</p>
           @if (downloadError) {
