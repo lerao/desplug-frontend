@@ -61,7 +61,7 @@ describe('DetalhesPlanoPage', () => {
     expect(downloadService.getPlanDownloadUrl).toHaveBeenCalledWith(42);
     expect(component.isPdfGeneratedFor(42)).toBe(true);
     expect(component.isPdfGeneratedFor(43)).toBe(false);
-    expect(component.isDownloading).toBe(false);
+    expect(component.isDownloading()).toBe(false);
   });
 
   it('does not mark a PDF generated when the API returns another plan ID', () => {
@@ -73,6 +73,6 @@ describe('DetalhesPlanoPage', () => {
     component.downloadPlan(42);
 
     expect(component.isPdfGeneratedFor(42)).toBe(false);
-    expect(component.downloadError).toBe('A API retornou um PDF de outro plano.');
+    expect(component.downloadError()).toBe('A API retornou um PDF de outro plano.');
   });
 });

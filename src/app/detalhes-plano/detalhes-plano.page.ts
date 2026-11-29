@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { catchError, map, of, startWith, switchMap, combineLatest, forkJoin, BehaviorSubject } from 'rxjs';
 import { PlanoAulaService, PlanoAula, FeedbackPratico, FeedbackPraticoRequest } from '../services/plano-aula.service';
@@ -65,9 +65,9 @@ export class DetalhesPlanoPage {
     })
   );
 
-  isDownloading = false;
-  downloadError: string | null = null;
-  private generatedPdfPlanId: number | null = null;
+  readonly isDownloading = signal(false);
+  readonly downloadError = signal<string | null>(null);
+  private readonly generatedPdfPlanId = signal<number | null>(null);
   accountNoticeVisible = false;
   usuarioLogado = !!this.authService.sessaoAtual();
 
@@ -83,7 +83,7 @@ export class DetalhesPlanoPage {
   }
 
   isPdfGeneratedFor(planoId: number): boolean {
-    return this.generatedPdfPlanId === planoId;
+    return this.generatedPdfPlanId() === planoId;
   }
 
   salvarFeedback = {
@@ -245,34 +245,34 @@ export class DetalhesPlanoPage {
   }
 
   downloadPlan(planoId: number): void {
-    if (!Number.isInteger(planoId) || planoId <= 0 || this.isDownloading) {
+    if (!Number.isInteger(planoId) || planoId <= 0 || this.isDownloading()) {
       return;
     }
 
-    this.isDownloading = true;
-    this.downloadError = null;
+    this.isDownloading.set(true);
+    this.downloadError.set(null);
 
     this.planoAulaService.getPlanDownloadUrl(planoId).subscribe({
       next: (response) => {
         let link: HTMLAnchorElement | undefined;
         try {
           if (response.idPlano !== planoId) {
-            this.downloadError = 'A API retornou um PDF de outro plano.';
+            this.downloadError.set('A API retornou um PDF de outro plano.');
             return;
           }
 
           if (!response.urlDownload?.trim()) {
-            this.downloadError = 'A API não retornou um endereço de download.';
+            this.downloadError.set('A API não retornou um endereço de download.');
             return;
           }
 
           const downloadUrl = new URL(response.urlDownload, document.baseURI);
           if (downloadUrl.protocol !== 'https:' && downloadUrl.protocol !== 'http:') {
-            this.downloadError = 'A API retornou um endereço de download inválido.';
+            this.downloadError.set('A API retornou um endereço de download inválido.');
             return;
           }
 
-          this.generatedPdfPlanId = planoId;
+          this.generatedPdfPlanId.set(planoId);
           link = document.createElement('a');
           link.href = downloadUrl.href;
           link.hidden = true;
@@ -280,16 +280,16 @@ export class DetalhesPlanoPage {
           link.click();
         } catch (error) {
           console.error('Erro ao iniciar o download do plano:', error);
-          this.downloadError = 'Não foi possível iniciar o download do plano.';
+          this.downloadError.set('Não foi possível iniciar o download do plano.');
         } finally {
           link?.remove();
-          this.isDownloading = false;
+          this.isDownloading.set(false);
         }
       },
       error: (error) => {
         console.error('Erro ao gerar o download do plano:', error);
-        this.downloadError = 'Não foi possível gerar o PDF. Tente novamente.';
-        this.isDownloading = false;
+        this.downloadError.set('Não foi possível gerar o PDF. Tente novamente.');
+        this.isDownloading.set(false);
       }
     });
   }
