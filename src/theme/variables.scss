@@ -3,10 +3,10 @@
 
 
 :root {
-  --color-primary: #0F5D63; /*cor primária*/
-  --color-primary-rgb: 15, 93, 99;
-  --color-primary-shade: #0B474C;
-  --color-primary-tint: #147178;
+  --color-primary: #3f92cd; /*cor primária*/
+  --color-primary-rgb: 63, 146, 205;
+  --color-primary-shade: #3a87bd;
+  --color-primary-tint: #5aa5d9;
 
   --color-secondary: #FF8A00; /*cor secundária*/
   --color-secondary-rgb: 255, 138, 0;
@@ -26,8 +26,7 @@
   /* --- CORES AUXILIARES --- */
   --color-white: #FFFFFF;
   --color-card-border: #D0E4F7;
-  --color-status-published: #00A86B;
-  --color-tag-destaque: #0284C7;
+  --color-border: #F1F5F9;
 
   /* --- MAPEAMENTO PARA COMPONENTES DO IONIC --- */
   --ion-color-primary: var(--color-primary);
@@ -42,4 +41,25 @@
 
   --ion-background-color: var(--color-bg);
   --ion-text-color: var(--color-text);
+
+  /* TOAST DE AVISO */
+  --ion-color-custom-toast: #fffbeb;
+  --ion-color-custom-toast-rgb: 255, 251, 235;
+  --ion-color-custom-toast-contrast: #92400e;
+  --ion-color-custom-toast-contrast-rgb: 146, 64, 14;
+  --ion-color-custom-toast-shade: #e0ddcf;
+  --ion-color-custom-toast-tint: #fffcf0;
+
+  .ion-color-custom-toast {
+    --ion-color-base: var(--ion-color-custom-toast);
+    --ion-color-base-rgb: var(--ion-color-custom-toast-rgb);
+    --ion-color-contrast: var(--ion-color-custom-toast-contrast);
+    --ion-color-contrast-rgb: var(--ion-color-custom-toast-contrast-rgb);
+    --ion-color-shade: var(--ion-color-custom-toast-shade);
+    --ion-color-tint: var(--ion-color-custom-toast-tint);
+  }
+
+  ion-toast.ion-color-custom-toast {
+    --border-radius: 12px;
+  }
 }

@@ -1,0 +1,143 @@
+<ion-header class="profile-header">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/plano-aula" text="" aria-label="Voltar"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Meu perfil</ion-title>
+    <ion-buttons slot="end">
+      <ion-button fill="clear" aria-label="Notificações" class="notification-button">
+        <ion-icon slot="icon-only" name="notifications-outline"></ion-icon>
+        <span class="notification-dot"></span>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="profile-content">
+  <div *ngIf="carregando()" class="loading-container">
+    <ion-spinner name="crescent"></ion-spinner>
+    <p>Carregando perfil...</p>
+  </div>
+
+  <div *ngIf="!carregando() && mensagemErro() && !nome()" class="error-container">
+    <ion-icon name="cloud-offline-outline"></ion-icon>
+    <p>{{ mensagemErro() }}</p>
+    <ion-button fill="outline" size="small" (click)="descartarAlteracoes()">Tentar novamente</ion-button>
+  </div>
+
+  <ng-container *ngIf="!carregando() && (nome() || !mensagemErro())">
+    <section class="hero">
+      <div class="hero-heading">
+        <div>
+          <span class="eyebrow">MEU PERFIL</span>
+          <h1>Informações do professor</h1>
+        </div>
+        <ion-button class="edit-button" fill="clear" (click)="editando.set(!editando())" [attr.aria-expanded]="editando()">
+          <ion-icon slot="start" [name]="editando() ? 'close-outline' : 'create-outline'"></ion-icon>
+          {{ editando() ? 'Fechar' : 'Editar' }}
+        </ion-button>
+      </div>
+
+      <div class="identity">
+        <div class="avatar-wrap">
+          <div class="avatar">
+            <img *ngIf="foto() as p; else iniciais" [src]="p" alt="Foto de perfil" />
+            <ng-template #iniciais><span>{{ previsualizarIniciais() }}</span></ng-template>
+          </div>
+          <span class="online-dot" aria-label="Perfil ativo"></span>
+          <button *ngIf="editando()" type="button" class="cam" aria-label="Alterar foto" (click)="entradaFoto.click()" [disabled]="salvando()">
+            <ion-icon name="camera-outline"></ion-icon>
+          </button>
+          <input #entradaFoto type="file" accept="image/*" hidden (change)="aoSelecionarArquivo($event)" />
+        </div>
+        <div class="identity-copy">
+          <h2>{{ nome() || 'Professor' }}</h2>
+          <p>{{ email() }}</p>
+          <span class="role-badge"><span></span>{{ rotuloStatusHomologacao() }}</span>
+        </div>
+      </div>
+      <div *ngIf="editando()" class="photo-actions">
+        <button type="button" class="link" (click)="entradaFoto.click()" [disabled]="salvando()">Escolher foto</button>
+        <button *ngIf="foto()" type="button" class="link danger" (click)="removerFoto()" [disabled]="salvando()">Remover</button>
+      </div>
+      <p *ngIf="erros().photo" class="error photo-error">{{ erros().photo }}</p>
+    </section>
+
+    <main class="profile-body">
+      <div *ngIf="usandoDadosDaSessao()" class="sync-notice" role="status">
+        <ion-icon name="cloud-offline-outline"></ion-icon>
+        <p>{{ mensagemErro() }} Exibindo os dados salvos nesta sessão; vínculo e homologação não puderam ser confirmados.</p>
+      </div>
+      <section class="info-card">
+        <div class="card-heading">
+          <span class="section-icon"><ion-icon name="school-outline"></ion-icon></span>
+          <div><h2>Vínculo educacional</h2><p>Informações fornecidas no cadastro</p></div>
+        </div>
+        <div class="detail-row">
+          <ion-icon name="business-outline"></ion-icon>
+          <div><span>SECRETARIA DE EDUCAÇÃO</span><strong>{{ secretaria() || 'Não informada' }}</strong></div>
+        </div>
+        <div class="detail-row">
+          <ion-icon name="location-outline"></ion-icon>
+          <div><span>CIDADE</span><strong>{{ cidade() || 'Não informada' }}</strong></div>
+        </div>
+        <div class="detail-row">
+          <ion-icon name="map-outline"></ion-icon>
+          <div><span>ESTADO / UF</span><strong>{{ estado() || uf() || 'Não informado' }}</strong></div>
+        </div>
+      </section>
+
+      <section class="info-card approval-card">
+        <div class="card-heading">
+          <span class="section-icon approval-icon"><ion-icon name="shield-checkmark-outline"></ion-icon></span>
+          <div><h2>Cadastro e homologação</h2><p>Situação de acesso à plataforma</p></div>
+        </div>
+        <div class="approval-status" [class.unverified]="usandoDadosDaSessao() || statusHomologacao() === 'PENDENTE'">
+          <div class="status-title"><strong>{{ tituloStatusHomologacao() }}</strong><span>{{ badgeStatusHomologacao() }}</span></div>
+          <p>{{ descricaoStatusHomologacao() }}</p>
+        </div>
+        <div class="dates-row">
+          <div class="date-tile"><ion-icon name="calendar-outline"></ion-icon><span>Cadastro</span><strong>{{ formatarData(dataRegistro()) }}</strong></div>
+          <div class="date-tile"><ion-icon name="calendar-outline"></ion-icon><span>Homologação</span><strong>{{ formatarData(dataHomologacao()) }}</strong></div>
+        </div>
+        <div class="institutional-link"><span class="section-icon"><ion-icon name="business-outline"></ion-icon></span><div><span>Vínculo com a Secretaria</span><strong>{{ rotuloVinculoSecretaria() }}</strong></div></div>
+      </section>
+
+      <form *ngIf="editando()" class="edit-card" (ngSubmit)="salvar()" novalidate>
+        <h2>Dados pessoais</h2>
+        <label class="field">
+          <span>Nome completo</span>
+          <input type="text" name="name" autocomplete="name" [ngModel]="nome()" (ngModelChange)="nome.set($event)" [class.invalid]="erros().name" />
+          <small *ngIf="erros().name" class="error">{{ erros().name }}</small>
+        </label>
+        <label class="field">
+          <span>E-mail institucional</span>
+          <input type="email" name="email" autocomplete="email" [ngModel]="email()" (ngModelChange)="email.set($event)" [class.invalid]="erros().email" />
+          <small *ngIf="erros().email; else dicaEmail" class="error">{{ erros().email }}</small>
+          <ng-template #dicaEmail><small *ngIf="!ehAdministrador()" class="hint">Deve terminar com .br</small></ng-template>
+        </label>
+        <p *ngIf="mensagemErro()" class="error general-error">{{ mensagemErro() }}</p>
+        <div class="actions">
+          <ion-button fill="outline" type="button" [disabled]="!temAlteracoes() || salvando()" (click)="descartarAlteracoes()">Descartar</ion-button>
+          <ion-button class="save" type="submit" [disabled]="!temAlteracoes() || salvando()">
+            <ion-spinner *ngIf="salvando()" name="crescent" slot="start"></ion-spinner>
+            {{ salvando() ? 'Salvando...' : 'Salvar alterações' }}
+          </ion-button>
+        </div>
+      </form>
+
+      <form *ngIf="editando()" class="edit-card password-card" (ngSubmit)="alterarSenha()" novalidate>
+        <h2>Segurança</h2>
+        <p class="section-hint">Atualize sua senha para manter sua conta segura.</p>
+        <label class="field"><span>Senha atual</span><input type="password" name="currentPassword" autocomplete="current-password" [ngModel]="senhaAtual()" (ngModelChange)="senhaAtual.set($event)" /></label>
+        <label class="field"><span>Nova senha</span><input type="password" name="newPassword" autocomplete="new-password" minlength="8" [ngModel]="novaSenha()" (ngModelChange)="novaSenha.set($event)" /><small class="hint">Use pelo menos 8 caracteres.</small></label>
+        <label class="field"><span>Confirmar nova senha</span><input type="password" name="confirmPassword" autocomplete="new-password" [ngModel]="confirmarSenha()" (ngModelChange)="confirmarSenha.set($event)" /></label>
+        <p *ngIf="erroSenha()" class="error general-error" role="alert">{{ erroSenha() }}</p>
+        <p *ngIf="senhaAtualizada()" class="success-message" role="status">Senha alterada com sucesso.</p>
+        <div class="actions"><ion-button class="save" type="submit" [disabled]="salvandoSenha()"><ion-spinner *ngIf="salvandoSenha()" name="crescent" slot="start"></ion-spinner>{{ salvandoSenha() ? 'Alterando...' : 'Alterar senha' }}</ion-button></div>
+      </form>
+    </main>
+  </ng-container>
+
+  <ion-toast [isOpen]="salvo()" message="Perfil atualizado!" [duration]="2200" position="bottom" (didDismiss)="salvo.set(false)"></ion-toast>
+</ion-content>

@@ -1,0 +1,110 @@
+<ion-content [fullscreen]="true">
+
+  <!-- BOTÃO VOLTAR -->
+  <ion-buttons class="botao-voltar">
+    <ion-back-button defaultHref="/visitante" text="Voltar">
+    </ion-back-button>
+  </ion-buttons>
+
+  <div class="login-container">
+
+    <!-- LOGO -->
+    <div class="logo-area">
+      <img src="assets/logo.png" alt="Logo desplugAI" class="logo">
+    </div>
+
+    <!-- CARD -->
+    <div class="login-card">
+
+      <!-- TÍTULO -->
+      <h2>Entrar na sua conta</h2>
+
+      <!-- E-MAIL -->
+      <div class="campo">
+
+        <span class="campo-icone">
+          <ion-icon name="mail-outline"></ion-icon>
+        </span>
+
+        <ion-input type="email" placeholder="E-mail institucional" [(ngModel)]="email">
+        </ion-input>
+
+      </div>
+
+      <!-- SENHA -->
+      <div class="campo">
+
+        <span class="campo-icone">
+          <ion-icon name="lock-closed-outline"></ion-icon>
+        </span>
+
+        <ion-input [type]="showPassword ? 'text' : 'password'" placeholder="Senha" [(ngModel)]="password" (keyup.enter)="fazerLogin()">
+        </ion-input>
+
+        <button type="button" class="mostrar-senha" (click)="togglePassword()">
+
+          <ion-icon [name]="getPasswordIcon()">
+          </ion-icon>
+
+        </button>
+
+      </div>
+
+      <!-- ESQUECI SENHA -->
+      <div class="senha">
+
+        <button type="button" (click)="esqueciSenha()">
+          Esqueci minha senha
+        </button>
+
+      </div>
+
+      <!-- ENTRAR -->
+      <ion-button expand="block" class="botao-entrar" [disabled]="loading()" (click)="fazerLogin()">
+
+        <ion-spinner *ngIf="loading()" name="crescent" slot="start">
+        </ion-spinner>
+
+        {{ loading() ? 'Entrando...' : 'Entrar' }}
+
+      </ion-button>
+
+      <!-- DIVISOR -->
+      <div class="divisor">
+
+        <span></span>
+
+        <p>ou continue com</p>
+
+        <span></span>
+
+      </div>
+
+      <div class="botoes-social">
+
+        <ion-button fill="outline" class="botao-google" (click)="loginGoogle()">
+
+          <img src="assets/google.png" alt="Google">
+
+          <span>Google</span>
+
+        </ion-button>
+
+      </div>
+
+    </div>
+
+    <!-- CADASTRO -->
+    <div class="cadastro">
+
+      <span>Não possui uma conta?</span>
+
+      <button type="button" routerLink="/cadastro">
+        Cadastre-se
+      </button>
+
+    </div>
+
+  </div>
+
+</ion-content>
