@@ -1,8 +1,11 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
+import { catchError, map, of, startWith, switchMap, combineLatest, forkJoin, BehaviorSubject } from 'rxjs';
+import { PlanoAulaService, PlanoAula, FeedbackPratico, FeedbackPraticoRequest } from '../services/plano-aula.service';
+import { AuthService } from '../security/auth.service';
+import { AppDialogService } from "../shared/app-dialog/app-dialog.service";
 
-import { LessonPlan } from '../models/lesson-plan.model';
-import { LessonPlanService } from '../services/lesson-plan';
+interface DetalhesPlano { plano: PlanoAula | null; feedbacks: FeedbackPratico[]; carregando: boolean; }
 
 @Component({
   selector: 'app-detalhes-plano',
@@ -10,93 +13,236 @@ import { LessonPlanService } from '../services/lesson-plan';
   styleUrls: ['./detalhes-plano.page.scss'],
   standalone: false,
 })
-export class DetalhesPlanoPage implements OnInit {
+export class DetalhesPlanoPage {
+
   private readonly route = inject(ActivatedRoute);
-  private readonly lessonPlanService = inject(LessonPlanService);
+  private readonly planoAulaService = inject(PlanoAulaService);
+  private readonly authService = inject(AuthService);
+  private readonly appDialog = inject(AppDialogService);
+  private readonly reload$ = new BehaviorSubject<void>(undefined);
 
-  // Plano que será exibido na página
-  lessonPlan: LessonPlan | undefined;
+  readonly status$ = combineLatest([
+    this.route.paramMap,
+    this.reload$
+  ]).pipe(
+    switchMap(([params]) => {
 
-  // Controla o estado de carregamento
-  isLoading = true;
+      const id = Number(params.get('id'));
+
+      if (!Number.isInteger(id) || id <= 0) {
+        return of<DetalhesPlano>({
+          plano: null,
+          feedbacks: [],
+          carregando: false
+        });
+      }
+
+      return forkJoin({
+
+        plano: this.planoAulaService.getPlanoPorId(id).pipe(
+          catchError(erro => {
+            console.error('Erro ao carregar detalhes do plano:', erro);
+            return of(null);
+          })
+        ),
+
+        feedbacks: this.planoAulaService.getFeedbacksPorPlano(id).pipe(
+          catchError(erro => {
+            console.error('Erro ao carregar comentários:', erro);
+            return of([]);
+          })
+        )
+
+      }).pipe(
+        map(({ plano, feedbacks }): DetalhesPlano => ({
+          plano,
+          feedbacks,
+          carregando: false
+        })),
+
+        startWith({ plano: null, feedbacks: [], carregando: true } as DetalhesPlano)
+      );
+    })
+  );
 
   isDownloading = false;
   downloadError: string | null = null;
-
-  // Controla a mensagem exibida ao clicar
-  // em "Criar conta para adaptar" ou
-  // "Criar conta para favoritar"
   accountNoticeVisible = false;
+  usuarioLogado = !!this.authService.sessaoAtual();
 
-  // Badge "Disponível" só é exibido para professor autenticado.
-  // Ainda não há autenticação nesta tela de visitante.
-  isLoggedInTeacher = false;
+  // estados do formulário de comentários
+  exibirFormFeedback = false;
+  isSubmetendoFeedback = false;
+  idComentario: number | null = null;
+  dataAplicacaoEmEdicao: string | undefined;
 
-  ngOnInit(): void {
-    this.carregarPlano();
-  }
+  salvarFeedback = {
+    avaliacaoGeral: 0,
+    relatoExperiencia: ''
+  };
 
-  /**
-   * Obtém o ID do plano pela URL e carrega
-   * os dados através do LessonPlanService.
-   *
-   * Exemplo:
-   * /detalhes-plano/1
-   */
-  private carregarPlano(): void {
-    this.isLoading = true;
-
-    const idParam = this.route.snapshot.paramMap.get('id');
-
-    // Se não existir ID na URL
-    if (!idParam) {
-      this.lessonPlan = undefined;
-      this.isLoading = false;
-      return;
-    }
-
-    const id = Number(idParam);
-
-    // Se o ID não for um número válido
-    if (Number.isNaN(id)) {
-      this.lessonPlan = undefined;
-      this.isLoading = false;
-      return;
-    }
-
-    // Busca o plano pelo ID
-    this.lessonPlanService.getPlanById(id).subscribe({
-      next: (plan) => {
-        this.lessonPlan = plan;
-        this.isLoading = false;
-      },
-
-      error: (error) => {
-        console.error('Erro ao carregar os detalhes do plano:', error);
-
-        this.lessonPlan = undefined;
-        this.isLoading = false;
-      }
-    });
-  }
-
-  /**
-   * Exibe o aviso informando que o visitante
-   * precisa criar uma conta.
-   */
   showAccountNotice(): void {
     this.accountNoticeVisible = true;
   }
 
-  downloadPlan(): void {
-    if (!this.lessonPlan || this.isDownloading) {
+  // abrir ou fechar o formulário para novo comentário
+  alternarFormFeedback(): void {
+    if (this.exibirFormFeedback) {
+      this.cancelarFormulario();
+      return;
+    }
+
+    this.idComentario = null;
+    this.salvarFeedback = {
+      avaliacaoGeral: 0,
+      relatoExperiencia: ''
+    };
+
+    this.exibirFormFeedback = true;
+  }
+
+  cancelarFormulario(): void {
+    this.exibirFormFeedback = false;
+    this.idComentario = null;
+    this.dataAplicacaoEmEdicao = undefined;
+    this.salvarFeedback = {
+      avaliacaoGeral: 0,
+      relatoExperiencia: ''
+    };
+  }
+
+  // verifica se o comentário pertence ao usuário logado
+  isFeedbackUsuario(feedback: FeedbackPratico): boolean {
+    const sessao = this.authService.sessaoAtual();
+    return !!sessao && feedback.usuario?.id === sessao.usuarioId;
+  }
+
+  editarFeedback(feedback: FeedbackPratico): void {
+    if (!this.isFeedbackUsuario(feedback)) {
+      return;
+    }
+
+    this.idComentario = feedback.id;
+    this.dataAplicacaoEmEdicao = feedback.dataAplicacao;
+
+    this.salvarFeedback = {
+      avaliacaoGeral: feedback.avaliacaoGeral,
+      relatoExperiencia: feedback.relatoExperiencia
+    };
+
+    this.exibirFormFeedback = true;
+  }
+
+  setAvaliacao(nota: number): void {
+    this.salvarFeedback.avaliacaoGeral = nota;
+  }
+
+  // publica um comentário novo ou atualizar um existente
+  salvarComentario(planoId: number): void {
+    if (!this.authService.sessaoAtual()) {
+      return;
+    }
+
+    const { avaliacaoGeral, relatoExperiencia } = this.salvarFeedback;
+
+    if (!avaliacaoGeral || !relatoExperiencia.trim()) {
+      return;
+    }
+
+    const payload: FeedbackPraticoRequest = {
+      relatoExperiencia: relatoExperiencia.trim(),
+      avaliacaoGeral,
+      dataAplicacao: this.dataAplicacaoEmEdicao ||
+        new Date().toISOString().split('.')[0] + 'Z',
+      plano: { id: planoId }
+    };
+
+    this.isSubmetendoFeedback = true;
+
+    // se existe um id, é edição
+    if (this.idComentario !== null) {
+      this.planoAulaService.atualizarFeedback(
+        this.idComentario,
+        payload
+      ).subscribe({
+        next: () => {
+          this.isSubmetendoFeedback = false;
+          this.cancelarFormulario();
+          this.reload$.next();
+
+          void this.appDialog.alert(
+            'Comentário atualizado com sucesso.',
+            'Sucesso!'
+          );
+        },
+        error: erro => {
+          console.error('Erro ao atualizar comentário:', erro);
+          this.isSubmetendoFeedback = false;
+
+          void this.appDialog.alert(
+            'Não foi possível atualizar o comentário. Tente novamente.',
+            'Ops!'
+          );
+        }
+      });
+
+      return;
+    }
+
+    // caso contrário, é um novo comentário
+    this.planoAulaService.criarFeedback(payload).subscribe({
+      next: () => {
+        this.isSubmetendoFeedback = false;
+        this.cancelarFormulario();
+        this.reload$.next();
+
+        void this.appDialog.alert(
+          'Comentário publicado com sucesso.',
+          'Sucesso!'
+        );
+      },
+      error: erro => {
+        console.error('Erro ao publicar comentário:', erro);
+        this.isSubmetendoFeedback = false;
+
+        void this.appDialog.alert(
+          'Não foi possível publicar o comentário. Tente novamente.',
+          'Ops!'
+        );
+      }
+    });
+  }
+
+
+  // solicita confirmação antes de excluir
+  async excluirFeedback(feedback: FeedbackPratico): Promise<void> {
+    if (!this.isFeedbackUsuario(feedback)) {
+      return;
+    }
+
+    const { role } = await this.appDialog.confirm({
+      title: 'Excluir comentário',
+      message: 'Tem certeza de que deseja excluir este comentário? Essa ação não poderá ser desfeita.',
+      buttons: [
+        { text: 'Cancelar', role: 'cancel' },
+        { text: 'Excluir', role: 'destructive' }
+      ]
+    });
+
+    if (role === 'destructive') {
+      this.confirmarExclusaoFeedback(feedback.id);
+    }
+  }
+
+  downloadPlan(planoId: number): void {
+    if (!Number.isInteger(planoId) || planoId <= 0 || this.isDownloading) {
       return;
     }
 
     this.isDownloading = true;
     this.downloadError = null;
 
-    this.lessonPlanService.getPlanDownloadUrl(this.lessonPlan.id).subscribe({
+    this.planoAulaService.getPlanDownloadUrl(planoId).subscribe({
       next: (response) => {
         let link: HTMLAnchorElement | undefined;
         try {
@@ -130,5 +276,36 @@ export class DetalhesPlanoPage implements OnInit {
         this.isDownloading = false;
       }
     });
+  }
+
+  // executa a exclusão após a confirmação
+  private confirmarExclusaoFeedback(id: number): void {
+    this.planoAulaService.excluirFeedback(id).subscribe({
+      next: () => {
+        // se o comentário excluído estava sendo editado, fechar o formulário
+        if (this.idComentario === id) {
+          this.cancelarFormulario();
+        }
+
+        this.reload$.next();
+
+        void this.appDialog.alert(
+          'Comentário excluído com sucesso.',
+          'Sucesso!'
+        );
+      },
+      error: erro => {
+        console.error('Erro ao excluir comentário:', erro);
+
+        void this.appDialog.alert(
+          'Não foi possível excluir o comentário. Tente novamente.',
+          'Ops!'
+        );
+      }
+    });
+  }
+
+  getIniciaisNome(nome: string): string {
+    return this.planoAulaService.getAutorIniciais(nome);
   }
 }
