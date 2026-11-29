@@ -9,38 +9,40 @@
       <p>Carregando os detalhes do plano...</p>
     </div>
 
-    @if (planIdForDownload; as planoId) {
-      <ion-card class="section-card download-card">
-        <ion-card-content>
-          <ion-button
-            expand="block"
-            [color]="isPdfGeneratedFor(planoId) ? 'success' : 'primary'"
-            class="download-button"
-            [disabled]="isDownloading()"
-            (click)="downloadPlan(planoId)"
-          >
-            @if (isDownloading()) {
-              <ion-spinner slot="start" name="crescent"></ion-spinner>
-            } @else if (isPdfGeneratedFor(planoId)) {
-              <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
-            } @else {
-              <ion-icon slot="start" name="download-outline"></ion-icon>
+    <ng-template #downloadCard>
+      @if (planIdForDownload; as planoId) {
+        <ion-card class="section-card download-card">
+          <ion-card-content>
+            <ion-button
+              expand="block"
+              [color]="isPdfGeneratedFor(planoId) ? 'success' : 'primary'"
+              class="download-button"
+              [disabled]="isDownloading()"
+              (click)="downloadPlan(planoId)"
+            >
+              @if (isDownloading()) {
+                <ion-spinner slot="start" name="crescent"></ion-spinner>
+              } @else if (isPdfGeneratedFor(planoId)) {
+                <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+              } @else {
+                <ion-icon slot="start" name="download-outline"></ion-icon>
+              }
+              {{
+                isDownloading()
+                  ? 'Gerando PDF...'
+                  : isPdfGeneratedFor(planoId)
+                    ? 'PDF gerado'
+                    : 'Baixar plano de aula'
+              }}
+            </ion-button>
+            <p class="download-hint">A primeira geração pode demorar um pouco mais.</p>
+            @if (downloadError(); as error) {
+              <p class="download-error" role="alert">{{ error }}</p>
             }
-            {{
-              isDownloading()
-                ? 'Gerando PDF...'
-                : isPdfGeneratedFor(planoId)
-                  ? 'PDF gerado'
-                  : 'Baixar plano de aula'
-            }}
-          </ion-button>
-          <p class="download-hint">A primeira geração pode demorar um pouco mais.</p>
-          @if (downloadError(); as error) {
-            <p class="download-error" role="alert">{{ error }}</p>
-          }
-        </ion-card-content>
-      </ion-card>
-    }
+          </ion-card-content>
+        </ion-card>
+      }
+    </ng-template>
 
     <ng-container *ngIf="status.plano as plano">
 
@@ -158,6 +160,26 @@
         </ion-card-content>
       </ion-card>
 
+      <ion-card *ngIf="plano.planoOrigem" class="section-card derivation-card" aria-labelledby="derivation-title">
+        <ion-card-content>
+          <h2 id="derivation-title" class="section-title"><ion-icon name="git-branch-outline"
+              aria-hidden="true"></ion-icon> Origem e derivação</h2>
+          <div class="derivation-tree">
+            <div class="derivation-node derivation-origin">
+              <span class="derivation-label">Plano original</span>
+              <strong>{{ plano.planoOrigem.titulo }}</strong>
+            </div>
+            <div class="derivation-line" aria-hidden="true"></div>
+            <div class="derivation-node derivation-current">
+              <span class="derivation-label">Este plano</span>
+              <strong>{{ plano.titulo }}</strong>
+            </div>
+          </div>
+        </ion-card-content>
+      </ion-card>
+
+      <ng-container *ngTemplateOutlet="downloadCard"></ng-container>
+
       <!-- COMENTÁRIOS / FEEDBACKS -->
       <ion-card class="section-card feedbacks-card" aria-labelledby="feedbacks-title">
         <ion-card-content>
@@ -258,24 +280,6 @@
         </ion-card-content>
       </ion-card>
 
-      <ion-card *ngIf="plano.planoOrigem" class="section-card derivation-card" aria-labelledby="derivation-title">
-        <ion-card-content>
-          <h2 id="derivation-title" class="section-title"><ion-icon name="git-branch-outline"
-              aria-hidden="true"></ion-icon> Origem e derivação</h2>
-          <div class="derivation-tree">
-            <div class="derivation-node derivation-origin">
-              <span class="derivation-label">Plano original</span>
-              <strong>{{ plano.planoOrigem.titulo }}</strong>
-            </div>
-            <div class="derivation-line" aria-hidden="true"></div>
-            <div class="derivation-node derivation-current">
-              <span class="derivation-label">Este plano</span>
-              <strong>{{ plano.titulo }}</strong>
-            </div>
-          </div>
-        </ion-card-content>
-      </ion-card>
-
       <ion-card *ngIf="!usuarioLogado" class="section-card cta-card" aria-labelledby="next-step-title">
         <div class="cta-ai">
           <div>
@@ -313,11 +317,14 @@
       </ion-card>
     </ng-container>
 
-    <div *ngIf="!status.carregando && !status.plano" class="feedback-state" role="alert">
-      <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
-      <h1>Plano não encontrado</h1>
-      <p>Não foi possível encontrar este plano no repositório.</p>
-      <ion-button fill="solid" color="primary" routerLink="/visitante">Ir para a página visitante</ion-button>
-    </div>
+    <ng-container *ngIf="!status.carregando && !status.plano">
+      <ng-container *ngTemplateOutlet="downloadCard"></ng-container>
+      <div class="feedback-state" role="alert">
+        <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
+        <h1>Plano não encontrado</h1>
+        <p>Não foi possível encontrar este plano no repositório.</p>
+        <ion-button fill="solid" color="primary" routerLink="/visitante">Ir para a página visitante</ion-button>
+      </div>
+    </ng-container>
   </ion-content>
 </ng-container>
