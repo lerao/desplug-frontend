@@ -76,6 +76,11 @@ export class DetalhesPlanoPage {
   idComentario: number | null = null;
   dataAplicacaoEmEdicao: string | undefined;
 
+  get planIdForDownload(): number | null {
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    return Number.isInteger(id) && id > 0 ? id : null;
+  }
+
   salvarFeedback = {
     avaliacaoGeral: 0,
     relatoExperiencia: ''
