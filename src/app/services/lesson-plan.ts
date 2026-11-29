@@ -1,11 +1,19 @@
-import { Injectable } from '@angular/core';
-import { Observable, of, delay, map } from 'rxjs';
+import { inject, Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, of } from 'rxjs';
 import { LessonPlan } from '../models/lesson-plan.model';
+import { environment } from '../../environments/environment';
+
+export interface LessonPlanDownloadResponse {
+  idPlano: number;
+  urlDownload: string;
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class LessonPlanService {
+  private readonly http = inject(HttpClient);
 
   // Dados mockados temporários simulando o banco de dados do projeto
   private publicPlansMock: LessonPlan[] = [
@@ -105,6 +113,14 @@ export class LessonPlanService {
    */
   getPlanById(id: number): Observable<LessonPlan | undefined> {
     return of(this.publicPlansMock.find(plan => plan.id === id));
+  }
+
+  getPlanDownloadUrl(id: number): Observable<LessonPlanDownloadResponse> {
+    const apiUrl = environment.apiUrl.replace(/\/+$/, '');
+    return this.http.get<LessonPlanDownloadResponse>(
+      `${apiUrl}/plano-aula/${id}/download`,
+      { timeout: 120_000 }
+    );
   }
 
   /* Utilitário para gerar as iniciais do nome do autor */
