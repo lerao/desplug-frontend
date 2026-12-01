@@ -53,7 +53,7 @@
         <div class="identity-copy">
           <h2>{{ nome() || 'Professor' }}</h2>
           <p>{{ email() }}</p>
-          <span class="role-badge"><span></span>{{ usandoDadosDaSessao() ? (ehAdministrador() ? 'Administrador · sincronização pendente' : 'Professor · sincronização pendente') : (ehAdministrador() ? 'Administrador' : 'Professor homologado') }}</span>
+          <span class="role-badge"><span></span>{{ rotuloStatusHomologacao() }}</span>
         </div>
       </div>
       <div *ngIf="editando()" class="photo-actions">
@@ -71,7 +71,7 @@
       <section class="info-card">
         <div class="card-heading">
           <span class="section-icon"><ion-icon name="school-outline"></ion-icon></span>
-          <div><h2>Vínculo educacional</h2><p>Informações cadastradas</p></div>
+          <div><h2>Vínculo educacional</h2><p>Informações fornecidas no cadastro</p></div>
         </div>
         <div class="detail-row">
           <ion-icon name="business-outline"></ion-icon>
@@ -85,10 +85,6 @@
           <ion-icon name="map-outline"></ion-icon>
           <div><span>ESTADO / UF</span><strong>{{ estado() || uf() || 'Não informado' }}</strong></div>
         </div>
-        <div class="detail-row">
-          <ion-icon name="mail-outline"></ion-icon>
-          <div><span>CEP</span><strong>{{ cep() || 'Não informado' }}</strong></div>
-        </div>
       </section>
 
       <section class="info-card approval-card">
@@ -96,15 +92,111 @@
           <span class="section-icon approval-icon"><ion-icon name="shield-checkmark-outline"></ion-icon></span>
           <div><h2>Cadastro e homologação</h2><p>Situação de acesso à plataforma</p></div>
         </div>
-        <div class="approval-status" [class.unverified]="usandoDadosDaSessao()">
-          <div class="status-title"><strong>{{ usandoDadosDaSessao() ? 'Status não verificado' : (ehAdministrador() ? 'Acesso administrativo' : 'Professor homologado') }}</strong><span>{{ usandoDadosDaSessao() ? 'PENDENTE' : (ehAdministrador() ? 'ATIVO' : 'APROVADO') }}</span></div>
-          <p>{{ usandoDadosDaSessao() ? 'Conecte-se ao servidor para consultar a situação real do cadastro.' : (ehAdministrador() ? 'Seu perfil administrativo está ativo.' : 'Seu cadastro está aprovado e você possui acesso a todos os recursos para professores.') }}</p>
+        <div class="approval-status" [class.unverified]="usandoDadosDaSessao() || statusHomologacao() === 'PENDENTE'">
+          <div class="status-title"><strong>{{ tituloStatusHomologacao() }}</strong><span>{{ badgeStatusHomologacao() }}</span></div>
+          <p>{{ descricaoStatusHomologacao() }}</p>
         </div>
         <div class="dates-row">
-          <div class="date-tile"><ion-icon name="calendar-outline"></ion-icon><span>Cadastro</span><strong>{{ usandoDadosDaSessao() ? '—' : '08/02/2026' }}</strong></div>
-          <div class="date-tile"><ion-icon name="calendar-outline"></ion-icon><span>Homologação</span><strong>{{ usandoDadosDaSessao() ? '—' : '10/02/2026' }}</strong></div>
+          <div class="date-tile"><ion-icon name="calendar-outline"></ion-icon><span>Cadastro</span><strong>{{ formatarData(dataRegistro()) }}</strong></div>
+          <div class="date-tile"><ion-icon name="calendar-outline"></ion-icon><span>Homologação</span><strong>{{ formatarData(dataHomologacao()) }}</strong></div>
         </div>
-        <div class="institutional-link"><span class="section-icon"><ion-icon name="business-outline"></ion-icon></span><div><span>Vínculo com a Secretaria</span><strong>{{ usandoDadosDaSessao() ? 'Aguardando confirmação do servidor' : 'Vínculo institucional confirmado' }}</strong></div></div>
+        <div class="institutional-link"><span class="section-icon"><ion-icon name="business-outline"></ion-icon></span><div><span>Vínculo com a Secretaria</span><strong>{{ rotuloVinculoSecretaria() }}</strong></div></div>
+      </section>
+
+      <section class="info-card my-plans-card" aria-labelledby="my-plans-title">
+        <div class="card-heading my-plans-heading">
+          <span class="section-icon"><ion-icon name="document-text-outline"></ion-icon></span>
+          <div class="my-plans-heading__copy">
+            <h2 id="my-plans-title">Meus planos de aula</h2>
+            <p>Planos criados e adaptados na sua conta ({{ planos().length }})</p>
+          </div>
+          <ion-button
+            fill="clear"
+            size="small"
+            class="plans-refresh-btn"
+            aria-label="Atualizar planos"
+            [disabled]="carregandoPlanos()"
+            (click)="recarregarPlanos()">
+            <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+          </ion-button>
+        </div>
+
+        <div *ngIf="carregandoPlanos()" class="plans-loading" role="status">
+          <ion-spinner name="crescent"></ion-spinner>
+          <span>Carregando seus planos de aula...</span>
+        </div>
+
+        <div *ngIf="!carregandoPlanos() && erroPlanos()" class="plans-error" role="alert">
+          <p>{{ erroPlanos() }}</p>
+          <ion-button fill="outline" size="small" (click)="recarregarPlanos()">Tentar novamente</ion-button>
+        </div>
+
+        <p *ngIf="!carregandoPlanos() && !erroPlanos() && planos().length === 0" class="plans-empty">
+          Você ainda não possui planos de aula cadastrados ou adaptados.
+        </p>
+
+        <div *ngIf="!carregandoPlanos() && !erroPlanos() && planos().length > 0" class="plans-list">
+          <article *ngFor="let plano of planos()" class="plan-item">
+            <div class="plan-item__badges">
+              <span
+                class="plan-status-pill"
+                [class.plan-status-pill--published]="plano.status === 'Publicado'"
+                [class.plan-status-pill--pending]="plano.status === 'Pendente de moderação'">
+                {{ plano.status }}
+              </span>
+              <span *ngIf="plano.isGeradoIA" class="plan-ia-pill">
+                <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+                Adaptado com IA
+              </span>
+              <span class="plan-id-pill">ID #{{ plano.id }}</span>
+            </div>
+
+            <h3 class="plan-item__title">{{ plano.titulo }}</h3>
+            <p class="plan-item__summary">{{ plano.resumo }}</p>
+
+            <div class="plan-item__meta">
+              <span>{{ plano.etapaEnsino }}</span>
+              <span *ngIf="plano.tipoAtividade">· {{ plano.tipoAtividade }}</span>
+              <span *ngIf="plano.duracao">· {{ plano.duracao }}</span>
+            </div>
+
+            <div class="plan-item__actions">
+              <ion-button
+                fill="outline"
+                size="small"
+                class="plan-details-btn"
+                [routerLink]="['/detalhes-plano', plano.id]">
+                <ion-icon slot="start" name="open-outline"></ion-icon>
+                Ver detalhes
+              </ion-button>
+
+              <ion-button
+                size="small"
+                class="plan-pdf-btn"
+                [color]="pdfGeradoId() === plano.id ? 'success' : 'primary'"
+                [disabled]="baixandoPdfId() !== null"
+                (click)="baixarPlanoPdf(plano.id)">
+                <ion-spinner *ngIf="baixandoPdfId() === plano.id" slot="start" name="crescent"></ion-spinner>
+                <ion-icon
+                  *ngIf="baixandoPdfId() !== plano.id"
+                  slot="start"
+                  [name]="pdfGeradoId() === plano.id ? 'checkmark-circle-outline' : 'download-outline'">
+                </ion-icon>
+                {{
+                  baixandoPdfId() === plano.id
+                    ? 'Gerando PDF...'
+                    : pdfGeradoId() === plano.id
+                      ? 'PDF gerado'
+                      : 'Baixar PDF'
+                }}
+              </ion-button>
+            </div>
+
+            <p *ngIf="erroDownloadPorPlano()[plano.id]" class="plan-download-error" role="alert">
+              {{ erroDownloadPorPlano()[plano.id] }}
+            </p>
+          </article>
+        </div>
       </section>
 
       <form *ngIf="editando()" class="edit-card" (ngSubmit)="salvar()" novalidate>

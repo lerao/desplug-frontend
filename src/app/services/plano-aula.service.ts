@@ -40,7 +40,8 @@ export interface PlanoAulaRequest {
   habilidadesPlano: {
     habilidade: { id: number };
   }[];
-  autor: { id: number };
+  autor?: { id: number };
+  planoOrigem?: { id: number };
   isGeradoIA: boolean;
   isDerivado: boolean;
 }
@@ -51,6 +52,11 @@ export interface PlanoAulaResponse {
   statusPublicacao: string;
 }
 
+export interface PlanoAulaDownloadResponse {
+  idPlano: number;
+  urlDownload: string;
+}
+
 // Estrutura dos planos retornados pela API
 export interface PlanoAulaApiResponse {
   id: number;
@@ -59,6 +65,8 @@ export interface PlanoAulaApiResponse {
   totalFavoritos?: number;
   tipoAtividade: TipoAtividade;
   etapaEnsino: EtapaEnsino;
+  anosIndicados?: string | null;
+  duracao?: string | null;
   statusPublicacao: string;
   imagemCapa?: string | null;
   componentesCurriculares?: string;
@@ -68,6 +76,8 @@ export interface PlanoAulaApiResponse {
   isGeradoIA?: boolean;
   isDerivado?: boolean;
   dataCriacao?: string;
+  dataAtualizacao?: string | null;
+  visualizacoes?: number;
   autor?: {
     id: number;
     nome: string;
@@ -80,6 +90,40 @@ export interface PlanoAulaApiResponse {
     id: number;
     titulo: string;
   } | null;
+}
+
+export type AdaptacaoPlanoResponse = Omit<
+  PlanoAulaApiResponse,
+  | 'id'
+  | 'titulo'
+  | 'resumo'
+  | 'tipoAtividade'
+  | 'etapaEnsino'
+  | 'anosIndicados'
+  | 'duracao'
+  | 'componentesCurriculares'
+  | 'materiaisNecessarios'
+  | 'metodologia'
+  | 'criteriosAvaliacao'
+> & {
+  id?: number | null;
+  titulo: string;
+  resumo: string;
+  tipoAtividade: TipoAtividade;
+  etapaEnsino: EtapaEnsino;
+  anosIndicados: string;
+  duracao: string;
+  componentesCurriculares: string;
+  materiaisNecessarios: string;
+  metodologia: string;
+  criteriosAvaliacao: string;
+};
+
+export interface AdaptacaoPlanoRequest {
+  materiaisDisponiveis: string;
+  perfilTurma: string;
+  habilidadeFoco: string;
+  observacoesInstrucoes: string;
 }
 
 export interface User {
@@ -110,15 +154,21 @@ export interface PlanoAula {
   status: 'Publicado' | 'Pendente de moderação' | 'Rascunho' | 'Arquivado';
 
   etapaEnsino: 'Educação Infantil' | 'Anos Iniciais' | 'Anos Finais' | 'Ensino Médio';
+  anosIndicados?: string | null;
+  duracao?: string | null;
   eixoBNCC: 'Pensamento Computacional' | 'Mundo Digital' | 'Cultura Digital' | string;
   tipoAtividade: 'Plano de Aula' | 'Desplugada' | 'Maker' | 'Digital' | 'Híbrida';
   componentesCurriculares?: string;
+  materiaisNecessarios?: string;
+  metodologia?: string;
+  criteriosAvaliacao?: string;
 
   autor: User;
 
   quantidadeFavoritos: number;
   quantidadeAdaptacoes: number;
   isGeradoIA: boolean;
+  isDerivado?: boolean;
   dataCriacao?: string;
 
   habilidadesBncc?: BNCC[];
@@ -158,6 +208,8 @@ export interface PageResponse<T> {
   empty: boolean;
 }
 
+const CHAVE_PLANO_BASE_ADAPTACAO = 'desplugai-plano-base-adaptacao';
+
 @Injectable({
   providedIn: 'root'
 })
@@ -185,6 +237,29 @@ export class PlanoAulaService {
     };
 
     return this.http.post<PlanoAulaResponse>(`${this.apiUrl}/plano-aula`, dadosUsuario);
+  }
+
+  atualizarPlano(id: number, dados: PlanoAulaRequest): Observable<PlanoAulaResponse> {
+    if (!Number.isSafeInteger(id) || id <= 0) {
+      return throwError(() => new Error('O identificador do plano de aula é inválido.'));
+    }
+
+    const sessao = this.authService.sessaoAtual();
+
+    if (!sessao) {
+      return throwError(() =>
+        new Error('É necessário fazer login para atualizar um plano.')
+      );
+    }
+
+    const dadosUsuario: PlanoAulaRequest = {
+      ...dados,
+      autor: {
+        id: sessao.usuarioId
+      }
+    };
+
+    return this.http.put<PlanoAulaResponse>(`${this.apiUrl}/plano-aula/${id}`, dadosUsuario);
   }
 
   // Buscar habilidades BNCC
@@ -218,6 +293,51 @@ export class PlanoAulaService {
       `${this.apiUrl}/plano-aula/${id}`
     ).pipe(
       map(plano => this.montarPlano(plano))
+    );
+  }
+
+  guardarPlanoBaseAdaptacao(plano: PlanoAula): void {
+    if (!Number.isSafeInteger(plano.id) || plano.id <= 0) {
+      throw new Error('O identificador do plano base é inválido.');
+    }
+
+    sessionStorage.setItem(CHAVE_PLANO_BASE_ADAPTACAO, JSON.stringify(plano));
+  }
+
+  consumirPlanoBaseAdaptacao(): unknown {
+    const dados = sessionStorage.getItem(CHAVE_PLANO_BASE_ADAPTACAO);
+    sessionStorage.removeItem(CHAVE_PLANO_BASE_ADAPTACAO);
+    return dados ? JSON.parse(dados) as unknown : null;
+  }
+
+  limparPlanoBaseAdaptacao(): void {
+    sessionStorage.removeItem(CHAVE_PLANO_BASE_ADAPTACAO);
+  }
+
+  adaptarPlano(
+    idPlanoBase: number,
+    dados: AdaptacaoPlanoRequest
+  ): Observable<AdaptacaoPlanoResponse> {
+    if (!Number.isSafeInteger(idPlanoBase) || idPlanoBase <= 0) {
+      return throwError(() => new Error('O identificador do plano base é inválido.'));
+    }
+
+    if (!this.authService.sessaoAtual()) {
+      return throwError(() =>
+        new Error('É necessário fazer login para adaptar um plano.')
+      );
+    }
+
+    return this.http.post<AdaptacaoPlanoResponse>(
+      `${this.apiUrl}/plano-aula/${idPlanoBase}/adaptar`,
+      dados
+    );
+  }
+
+  getPlanDownloadUrl(id: number): Observable<PlanoAulaDownloadResponse> {
+    return this.http.get<PlanoAulaDownloadResponse>(
+      `${this.apiUrl}/plano-aula/${id}/download`,
+      { timeout: 120_000 }
     );
   }
 
@@ -280,6 +400,8 @@ export class PlanoAulaService {
         ?? 'Pendente de moderação',
 
       etapaEnsino: etapas[plano.etapaEnsino],
+      anosIndicados: plano.anosIndicados,
+      duracao: plano.duracao,
       tipoAtividade: tipos[plano.tipoAtividade],
 
       eixoBNCC: eixoPrincipal
@@ -287,6 +409,9 @@ export class PlanoAulaService {
         : 'Não informado',
 
       componentesCurriculares: plano.componentesCurriculares,
+      materiaisNecessarios: plano.materiaisNecessarios,
+      metodologia: plano.metodologia,
+      criteriosAvaliacao: plano.criteriosAvaliacao,
 
       autor: {
         id: plano.autor?.id ?? 0,
@@ -298,6 +423,7 @@ export class PlanoAulaService {
       quantidadeAdaptacoes: 0,
 
       isGeradoIA: plano.isGeradoIA ?? false,
+      isDerivado: plano.isDerivado ?? false,
       dataCriacao: plano.dataCriacao,
 
       habilidadesBncc: habilidades.map(hab => ({

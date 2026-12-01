@@ -109,7 +109,7 @@ export class PlanoFinalIaPage implements OnInit {
   get statusLabel(): string {
     switch (this.plan.status) {
       case "PENDENTE_MODERACAO":
-        return "Enviado para análise";
+        return "Pendente de moderação";
       case "PUBLICADO":
         return "Publicado";
       case "ARQUIVADO":
@@ -141,15 +141,6 @@ export class PlanoFinalIaPage implements OnInit {
     const components = plan.curricularComponents
       .map((component) => this.escapeHtml(component))
       .join(", ");
-    const steps = plan.steps
-      .map(
-        (step, index) => `
-          <div class="step">
-            <p><strong>${index + 1}. ${this.escapeHtml(step.title)} (${this.escapeHtml(step.time)})</strong></p>
-            <p>${this.escapeHtml(step.text)}</p>
-          </div>`,
-      )
-      .join("");
 
     const documentHtml = `<!doctype html>
 <html lang="pt-BR">
@@ -222,17 +213,13 @@ export class PlanoFinalIaPage implements OnInit {
   <p>${this.escapeHtml(plan.summary)}</p>
   <h2>2 Habilidades BNCC</h2>
   ${skills}
-  <h2>3 Justificativa</h2>
-  <p>${this.escapeHtml(plan.reason)}</p>
-  <h2>4 Objetivo de aprendizagem</h2>
-  <p>${this.escapeHtml(plan.objective)}</p>
-  <h2>5 Materiais necessários</h2>
+  <h2>3 Materiais necessários</h2>
   <ul>${materials}</ul>
-  <h2>6 Metodologia e passo a passo</h2>
-  ${steps}
-  <h2>7 Critérios de avaliação</h2>
+  <h2>4 Metodologia</h2>
+  <p>${this.escapeHtml(plan.methodology)}</p>
+  <h2>5 Critérios de avaliação</h2>
   <p>${this.escapeHtml(plan.assessment)}</p>
-  <h2>8 Linhagem do plano</h2>
+  <h2>6 Linhagem do plano</h2>
   <div class="reference">
     <p>Adaptado com DesplugAI a partir do plano <strong>${this.escapeHtml(plan.origin.title)}</strong>, de ${this.escapeHtml(plan.origin.author)}. O plano original permanece preservado.</p>
   </div>

@@ -25,4 +25,13 @@ describe("PlanoFinalIaPage", () => {
   it("should create", () => {
     expect(component).toBeTruthy();
   });
+
+  it("does not render removed adaptation sections and preserves methodology and assessment", () => {
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? "";
+    expect(text).not.toContain("Justificativa");
+    expect(text).not.toContain("Objetivo de aprendizagem");
+    expect(text).not.toContain("passo a passo");
+    expect(text).toContain("Metodologia");
+    expect(text).toContain("Critérios de avaliação");
+  });
 });

@@ -72,17 +72,7 @@
       </section>
 
       <section>
-        <h2>3 Justificativa</h2>
-        <p>{{ plan.reason }}</p>
-      </section>
-
-      <section>
-        <h2>4 Objetivo de aprendizagem</h2>
-        <p>{{ plan.objective }}</p>
-      </section>
-
-      <section>
-        <h2>5 Materiais necessários</h2>
+        <h2>3 Materiais necessários</h2>
         <ul>
           @for (material of plan.materials; track material) {
           <li>{{ material }}</li>
@@ -91,26 +81,17 @@
       </section>
 
       <section>
-        <h2>6 Metodologia e passo a passo</h2>
-        @for (step of plan.steps; track $index; let index = $index) {
-        <div class="step">
-          <p>
-            <strong>
-              {{ index + 1 }}. {{ step.title }} ({{ step.time }})
-            </strong>
-          </p>
-          <p>{{ step.text }}</p>
-        </div>
-        }
+        <h2>4 Metodologia</h2>
+        <p>{{ plan.methodology }}</p>
       </section>
 
       <section>
-        <h2>7 Critérios de avaliação</h2>
+        <h2>5 Critérios de avaliação</h2>
         <p>{{ plan.assessment }}</p>
       </section>
 
       <section>
-        <h2>8 Linhagem do plano</h2>
+        <h2>6 Linhagem do plano</h2>
         <p>
           Adaptado com DesplugAI a partir do plano
           <strong>{{ plan.origin.title }}</strong>, de {{ plan.origin.author }}.

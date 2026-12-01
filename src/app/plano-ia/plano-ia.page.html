@@ -5,7 +5,7 @@
         class="brand__back"
         fill="outline"
         aria-label="Voltar"
-        (click)="backToChat()">
+        (click)="backToHome()">
         <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
       </ion-button>
       <span class="brand__divider"></span>
@@ -13,32 +13,62 @@
       <div class="brand__details">
         <div class="brand__title">
           <strong>DesplugAI Studio</strong>
-          <span class="ai-badge">✦ &nbsp;Adaptar com IA</span>
+          <span class="ai-badge">Plano adaptado</span>
         </div>
         <p>
-          Adaptando:
-          <b>Introdução ao Pensamento Computacional</b>
-          — Prof. Carlos Henrique
+          Origem:
+          <b>{{ plan.origin.title || plan.title }}</b>
+          @if (plan.origin.author) {
+            — {{ plan.origin.author }}
+          }
         </p>
       </div>
     </div>
   </ion-toolbar>
 
   <ion-toolbar class="context-toolbar">
-    <button type="button" class="back-button" (click)="backToChat()">
-      <ion-icon name="chevron-back-outline"></ion-icon>
-      Voltar ao chat
-    </button>
-
-    <span class="generated-badge">
-      <i></i>
-      Plano gerado com IA
-    </span>
+    <div class="context-badges">
+      <span class="generated-badge">
+        <i></i>
+        Plano gerado com IA
+        @if (possuiIdPersistido) {
+          · ID #{{ plan.id }}
+        }
+      </span>
+      <span
+        class="status-badge"
+        [class.status-badge--published]="plan.status === 'PUBLICADO'"
+        [class.status-badge--pending]="plan.status === 'PENDENTE_MODERACAO'">
+        {{ statusLabel }}
+      </span>
+    </div>
+    <ion-button
+      class="profile-link-btn"
+      fill="clear"
+      size="small"
+      (click)="openProfile()">
+      <ion-icon slot="start" name="person-outline"></ion-icon>
+      Meu perfil
+    </ion-button>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [fullscreen]="false" class="plan-content">
   <div class="plan-screen">
+    @if (loadingPlan) {
+      <div class="plan-status-banner" role="status" aria-live="polite">
+        <ion-spinner name="crescent"></ion-spinner>
+        <span>Carregando o plano adaptado salvo no servidor...</span>
+      </div>
+    }
+    @if (loadError) {
+      <div class="plan-status-banner plan-status-banner--error" role="alert">
+        <span>{{ loadError }}</span>
+        <ion-button size="small" fill="outline" (click)="recarregarPlano()">
+          Tentar novamente
+        </ion-button>
+      </div>
+    }
     <article class="plan-hero">
       <div class="plan-hero__copy">
         <small>Plano de aula adaptado</small>
@@ -60,29 +90,11 @@
         </ion-textarea>
       </div>
 
-      <button
-        type="button"
-        (click)="editWithAi('Título e apresentação', plan.title + ' — ' + plan.summary)">
-        <ion-icon name="create-outline"></ion-icon>
-        Editar com IA
-      </button>
     </article>
 
     <article class="plan-card">
       <div class="plan-card__header">
         <h2>Informações gerais</h2>
-        <button
-          type="button"
-          (click)="
-            editWithAi(
-              'Informações gerais',
-              plan.grade + ' · ' + plan.duration + ' · ' + plan.activityType +
-                ' · ' + plan.teachingStage + ' · ' + curricularComponentsText
-            )
-          ">
-          <ion-icon name="create-outline"></ion-icon>
-          Editar com IA
-        </button>
       </div>
 
       <div class="field-grid">
@@ -92,7 +104,7 @@
             labelPlacement="stacked"
             [(ngModel)]="plan.grade"
             (ionChange)="updateTeachingStage()">
-            @for (grade of grades; track grade) {
+            @for (grade of gradesDisponiveis; track grade) {
               <ion-select-option [value]="grade">{{ grade }}</ion-select-option>
             }
           </ion-select>
@@ -104,7 +116,7 @@
             labelPlacement="stacked"
             [(ngModel)]="plan.duration"
             (ionChange)="persistPlan()">
-            @for (duration of durations; track duration) {
+            @for (duration of duracoesDisponiveis; track duration) {
               <ion-select-option [value]="duration">{{ duration }}</ion-select-option>
             }
           </ion-select>
@@ -116,7 +128,7 @@
             labelPlacement="stacked"
             [(ngModel)]="plan.activityType"
             (ionChange)="persistPlan()">
-            @for (type of activityTypes; track type) {
+            @for (type of tiposAtividadeDisponiveis; track type) {
               <ion-select-option [value]="type">{{ type }}</ion-select-option>
             }
           </ion-select>
@@ -145,19 +157,6 @@
           <h2>Contexto da adaptação</h2>
           <p>Informe a realidade da turma para orientar a adaptação pedagógica.</p>
         </div>
-        <button
-          type="button"
-          (click)="
-            editWithAi(
-              'Contexto da turma',
-              'Materiais: ' + availableMaterialsText +
-                ' · Perfil da turma: ' + plan.classProfile +
-                ' · Orientações: ' + plan.teacherInstructions
-            )
-          ">
-          <ion-icon name="create-outline"></ion-icon>
-          Editar com IA
-        </button>
       </div>
 
       <div class="editable-field">
@@ -201,12 +200,6 @@
     <article class="plan-card">
       <div class="plan-card__header">
         <h2>Habilidade BNCC</h2>
-        <button
-          type="button"
-          (click)="editWithAi('Habilidade BNCC', selectedSkill.code + ' — ' + selectedSkill.title)">
-          <ion-icon name="create-outline"></ion-icon>
-          Editar com IA
-        </button>
       </div>
 
       <div class="skill-panel">
@@ -215,16 +208,21 @@
           labelPlacement="stacked"
           [(ngModel)]="selectedSkillCode"
           (ionChange)="persistPlan()">
-          @for (skill of skills; track skill.code) {
+          @for (skill of habilidadesDisponiveis; track skill.code) {
             <ion-select-option [value]="skill.code">
-              {{ skill.code }} — {{ skill.title }}
+              {{ skill.code }}
+              @if (skill.title !== skill.code) {
+                — {{ skill.title }}
+              }
             </ion-select-option>
           }
         </ion-select>
 
         <div class="skill-detail">
           <small>{{ selectedSkill.code }}</small>
-          <strong>{{ selectedSkill.title }}</strong>
+          @if (selectedSkill.title !== selectedSkill.code) {
+            <strong>{{ selectedSkill.title }}</strong>
+          }
           <p>{{ selectedSkill.description }}</p>
         </div>
       </div>
@@ -232,44 +230,17 @@
 
     <article class="plan-card">
       <div class="plan-card__header">
-        <h2>Justificativa da adaptação</h2>
-        <button
-          type="button"
-          (click)="editWithAi('Justificativa da adaptação', plan.reason)">
-          <ion-icon name="create-outline"></ion-icon>
-          Editar com IA
-        </button>
-      </div>
-
-      <ion-textarea
-        class="plain-editor"
-        aria-label="Justificativa da adaptação"
-        rows="1"
-        autoGrow="true"
-        [(ngModel)]="plan.reason"
-        (ionChange)="persistPlan()">
-      </ion-textarea>
-    </article>
-
-    <article class="plan-card">
-      <div class="plan-card__header">
         <div>
-          <h2>Objetivo de aprendizagem</h2>
-          <p>Resultado esperado para os estudantes ao final da atividade.</p>
+          <h2>Metodologia</h2>
+          <p>Descrição da abordagem e das estratégias de ensino.</p>
         </div>
-        <button
-          type="button"
-          (click)="editWithAi('Objetivo de aprendizagem', plan.objective)">
-          <ion-icon name="create-outline"></ion-icon>
-          Editar com IA
-        </button>
       </div>
       <ion-textarea
         class="plan-editor"
-        aria-label="Objetivo de aprendizagem"
+        aria-label="Metodologia"
         rows="1"
         autoGrow="true"
-        [(ngModel)]="plan.objective"
+        [(ngModel)]="plan.methodology"
         (ionChange)="persistPlan()">
       </ion-textarea>
     </article>
@@ -280,12 +251,6 @@
           <h2>Materiais necessários</h2>
           <p>Recursos utilizados durante a execução da atividade.</p>
         </div>
-        <button
-          type="button"
-          (click)="editWithAi('Materiais necessários', materialsText)">
-          <ion-icon name="create-outline"></ion-icon>
-          Editar com IA
-        </button>
       </div>
       <ion-textarea
         class="plan-editor"
@@ -298,74 +263,12 @@
       </ion-textarea>
     </article>
 
-    <article class="plan-card steps-card">
-      <div class="plan-card__header">
-        <div>
-          <h2>Passo a passo detalhado</h2>
-          <p>Edite uma etapa individualmente pelo chat com a IA.</p>
-        </div>
-      </div>
-
-      <ol class="steps">
-        @for (step of plan.steps; track $index; let index = $index) {
-          <li>
-            <span class="step-number">{{ index + 1 }}</span>
-
-            <div class="step-content">
-              <div class="step-title">
-                <div>
-                  <strong>
-                    <ion-input
-                      class="step-title-input"
-                      aria-label="Título da etapa"
-                      [(ngModel)]="step.title"
-                      (ionChange)="persistPlan()">
-                    </ion-input>
-                  </strong>
-                  <small>
-                    <ion-input
-                      class="step-time-input"
-                      aria-label="Duração da etapa"
-                      [(ngModel)]="step.time"
-                      (ionChange)="persistPlan()">
-                    </ion-input>
-                  </small>
-                </div>
-
-                <button
-                  type="button"
-                  (click)="editWithAi('Etapa ' + (index + 1) + ': ' + step.title, step.text)">
-                  <ion-icon name="create-outline"></ion-icon>
-                  Editar com IA
-                </button>
-              </div>
-
-              <ion-textarea
-                class="plain-editor step-description"
-                aria-label="Descrição da etapa"
-                rows="1"
-                autoGrow="true"
-                [(ngModel)]="step.text"
-                (ionChange)="persistPlan()">
-              </ion-textarea>
-            </div>
-          </li>
-        }
-      </ol>
-    </article>
-
     <article class="plan-card">
       <div class="plan-card__header">
         <div>
           <h2>Critérios de avaliação</h2>
           <p>Rubrica formativa alinhada às habilidades trabalhadas.</p>
         </div>
-        <button
-          type="button"
-          (click)="editWithAi('Critérios de avaliação', plan.assessment)">
-          <ion-icon name="create-outline"></ion-icon>
-          Editar com IA
-        </button>
       </div>
       <ion-textarea
         class="plan-editor"
@@ -377,14 +280,60 @@
       </ion-textarea>
     </article>
 
+    @if (possuiIdPersistido) {
+      <article class="plan-card download-card" aria-labelledby="download-pdf-title">
+        <div class="plan-card__header">
+          <div>
+            <h2 id="download-pdf-title">Download do plano em PDF</h2>
+            <p>Baixe a versão oficial salva no servidor (ID #{{ plan.id }}). A primeira geração do PDF pode demorar um pouco.</p>
+          </div>
+        </div>
+
+        <ion-button
+          class="download-pdf-btn"
+          expand="block"
+          [color]="pdfGenerated ? 'success' : 'primary'"
+          [disabled]="downloading || saving || confirmingSave || loadingPlan"
+          (click)="downloadPlan()">
+          @if (downloading) {
+            <ion-spinner slot="start" name="crescent"></ion-spinner>
+          } @else if (pdfGenerated) {
+            <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+          } @else {
+            <ion-icon slot="start" name="download-outline"></ion-icon>
+          }
+          {{
+            downloading
+              ? 'Gerando PDF...'
+              : pdfGenerated
+                ? 'PDF gerado — baixar novamente'
+                : 'Baixar plano em PDF'
+          }}
+        </ion-button>
+
+        @if (hasUnsavedChanges) {
+          <p class="download-hint">
+            Salve suas alterações abaixo antes de baixar para gerar o PDF atualizado.
+          </p>
+        }
+        @if (downloadError) {
+          <p class="download-error" role="alert">{{ downloadError }}</p>
+        }
+      </article>
+    }
+
   </div>
 </ion-content>
 
 <ion-footer class="action-footer ion-no-border">
   <ion-toolbar>
-    <ion-button expand="block" (click)="savePlan()">
-      <ion-icon slot="start" name="save-outline"></ion-icon>
-      Salvar plano de aula
+    <ion-text *ngIf="saveError" color="danger" role="alert">
+      <p class="save-error">{{ saveError }}</p>
+    </ion-text>
+    <ion-button expand="block" (click)="savePlan()" [disabled]="saving || confirmingSave || loadingPlan">
+      <ion-spinner *ngIf="saving" slot="start" name="crescent"></ion-spinner>
+      <ion-icon *ngIf="!saving" slot="start" name="save-outline"></ion-icon>
+      {{ saving ? 'Salvando...' : (saveCompleted && !hasUnsavedChanges ? 'Alterações salvas' : 'Salvar alterações do plano') }}
     </ion-button>
   </ion-toolbar>
 </ion-footer>

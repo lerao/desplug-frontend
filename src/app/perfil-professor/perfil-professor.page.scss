@@ -101,6 +101,31 @@
 .actions ion-button[disabled] { opacity:.55; }
 .section-hint { margin:-10px 0 18px; color:#8492a3; font-size:.82rem; }
 .success-message { margin:12px 0 0; color:#18794e; font-size:.84rem; text-align:center; }
+.my-plans-heading { justify-content:space-between; }
+.my-plans-heading__copy { flex:1; min-width:0; }
+.plans-refresh-btn { --color:var(--profile-blue); margin:0; }
+.plans-loading { display:flex; align-items:center; gap:10px; padding:12px 2px; color:var(--profile-muted); font-size:.75rem; }
+.plans-loading ion-spinner { width:20px; height:20px; color:var(--profile-blue); }
+.plans-error { display:flex; flex-direction:column; align-items:flex-start; gap:8px; padding:10px 12px; border-radius:10px; background:#fff4f4; color:#b42318; font-size:.75rem; }
+.plans-error p { margin:0; }
+.plans-empty { margin:4px 0 0; color:var(--profile-muted); font-size:.75rem; line-height:1.5; }
+.plans-list { display:flex; flex-direction:column; gap:10px; }
+.plan-item { padding:12px; border:1px solid #dce8f2; border-radius:12px; background:#f8fbfe; }
+.plan-item__badges { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:6px; }
+.plan-status-pill, .plan-ia-pill, .plan-id-pill { display:inline-flex; align-items:center; gap:4px; padding:3px 8px; border-radius:999px; font-size:.62rem; font-weight:700; }
+.plan-status-pill { background:#eef2f6; color:#425466; }
+.plan-status-pill--pending { background:#fff3d6; color:#8a5a00; }
+.plan-status-pill--published { background:#e1f6e8; color:#1f7a4c; }
+.plan-ia-pill { background:#e7f4f2; color:#09555b; }
+.plan-id-pill { background:#eaf2fa; color:#3d5c78; }
+.plan-item__title { margin:0 0 4px; color:#24364b; font-size:.84rem; font-weight:700; line-height:1.35; }
+.plan-item__summary { margin:0 0 8px; color:#55697d; font-size:.72rem; line-height:1.45; }
+.plan-item__meta { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px; color:var(--profile-muted); font-size:.66rem; font-weight:600; }
+.plan-item__actions { display:flex; flex-wrap:wrap; gap:8px; }
+.plan-details-btn, .plan-pdf-btn { margin:0; min-height:34px; --border-radius:10px; font-size:.72rem; font-weight:600; text-transform:none; }
+.plan-details-btn { --border-color:#c8dae9; --color:#244866; }
+.plan-pdf-btn { --background:var(--profile-blue); }
+.plan-download-error { margin:8px 0 0; padding:6px 9px; border-radius:8px; background:#fff4f4; color:#b42318; font-size:.7rem; font-weight:600; }
 ion-toast { --background:var(--ion-color-custom-toast); --color:var(--ion-color-custom-toast-contrast); --border-radius:12px; }
 @media (min-width: 700px) {
   .profile-header ion-toolbar { --padding-start:max(14px, calc((100% - 640px)/2)); --padding-end:max(14px, calc((100% - 640px)/2)); }

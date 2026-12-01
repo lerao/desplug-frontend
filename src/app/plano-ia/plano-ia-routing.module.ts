@@ -7,6 +7,10 @@ const routes: Routes = [
     path: "",
     component: PlanoIaPage,
   },
+  {
+    path: ":id",
+    component: PlanoIaPage,
+  },
 ];
 
 @NgModule({
