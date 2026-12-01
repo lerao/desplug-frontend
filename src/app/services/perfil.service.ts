@@ -48,18 +48,6 @@ export class PerfilService {
     return this.http.put<PerfilDados>(`${this.apiUrl}/usuario/perfil`, dados);
   }
 
-  /** Faz upload da foto de perfil via FormData */
-  uploadFoto(file: File): Observable<{ photo: string }> {
-    const formData = new FormData();
-    formData.append('foto', file);
-    return this.http.post<{ photo: string }>(`${this.apiUrl}/usuario/perfil/foto`, formData);
-  }
-
-  /** Remove a foto de perfil */
-  removerFoto(): Observable<{ photo: null }> {
-    return this.http.delete<{ photo: null }>(`${this.apiUrl}/usuario/perfil/foto`);
-  }
-
   /** Altera a senha da conta do usuário autenticado */
   atualizarSenha(senhaAtual: string, novaSenha: string): Observable<void> {
     return this.http.post<void>(`${this.apiUrl}/usuario/perfil/senha`, {

@@ -18,9 +18,6 @@
 }
 .profile-header ion-title { font-size: 1rem; font-weight: 700; }
 .profile-header ion-back-button { --color: #42647d; }
-.notification-button { position: relative; --color: #526a80; }
-.notification-button ion-icon { font-size: 21px; }
-.notification-dot { position: absolute; top: 9px; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: #f39b29; }
 .profile-content { --background: var(--profile-bg); }
 .loading-container, .error-container { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px; padding:80px 24px; text-align:center; color:var(--profile-muted); }
 .loading-container ion-spinner { width:40px; height:40px; color:var(--profile-blue); }
@@ -36,19 +33,11 @@
 .identity { position:relative; z-index:1; display:flex; align-items:center; gap:14px; margin-top:20px; }
 .avatar-wrap { position:relative; flex:0 0 64px; width:64px; height:64px; }
 .avatar { display:grid; width:100%; height:100%; place-items:center; overflow:hidden; border:2px solid rgba(255,255,255,.72); border-radius:50%; background:rgba(255,255,255,.18); color:#fff; font-size:1.35rem; font-weight:700; }
-.avatar img { width:100%; height:100%; object-fit:cover; }
-.online-dot { position:absolute; right:0; bottom:2px; width:12px; height:12px; border:2px solid #2c95cd; border-radius:50%; background:#32c47d; }
-.cam { position:absolute; right:-4px; bottom:-4px; display:grid; width:28px; height:28px; place-items:center; border:2px solid #fff; border-radius:50%; background:#1686c7; color:#fff; cursor:pointer; }
-.cam ion-icon { font-size:14px; }
 .identity-copy { min-width:0; }
 .identity-copy h2 { overflow:hidden; margin:0 0 3px; color:#fff; font-size:.95rem; font-weight:700; text-overflow:ellipsis; white-space:nowrap; }
 .identity-copy p { overflow:hidden; margin:0 0 8px; color:rgba(255,255,255,.78); font-size:.7rem; text-overflow:ellipsis; white-space:nowrap; }
 .role-badge { display:inline-flex; align-items:center; gap:6px; padding:4px 9px; border-radius:20px; background:rgba(255,255,255,.16); color:#f4fbff; font-size:.62rem; font-weight:600; }
 .role-badge > span { width:6px; height:6px; border-radius:50%; background:#62dfa6; }
-.photo-actions { position:relative; z-index:1; display:flex; gap:16px; margin:12px 0 0 78px; }
-.link { padding:3px 0; border:0; background:transparent; color:#fff; font:inherit; font-size:.75rem; font-weight:600; cursor:pointer; }
-.link.danger { color:#ffdfdc; }
-.photo-error { position:relative; z-index:1; margin:6px 0 0 78px; }
 .profile-body { display:flex; flex-direction:column; gap:12px; width:min(100% - 32px, 640px); margin:14px auto 32px; }
 .sync-notice { display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border:1px solid #f2dfb4; border-radius:12px; background:#fff9eb; color:#765a26; }
 .sync-notice ion-icon { flex:0 0 18px; margin-top:1px; font-size:17px; }

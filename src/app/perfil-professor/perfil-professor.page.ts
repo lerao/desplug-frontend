@@ -23,7 +23,6 @@ export class PerfilProfessorPage implements OnInit {
   readonly cidade = signal('');
   readonly estado = signal('');
   readonly uf = signal('');
-  readonly foto = signal<string | null>(null);
   readonly perfil = signal<'professor' | 'admin'>('professor');
   readonly statusHomologacao = signal<string>('PENDENTE');
   readonly statusVinculo = signal<string>('PENDENTE');
@@ -62,62 +61,6 @@ export class PerfilProfessorPage implements OnInit {
       .join('');
 
     return iniciais || 'US';
-  }
-
-  aoSelecionarArquivo(evento: Event): void {
-    const entrada = evento.target as HTMLInputElement;
-    const arquivo = entrada.files?.[0];
-    if (!arquivo) return;
-
-    if (!arquivo.type.startsWith('image/')) {
-      this.erros.update((erros) => ({ ...erros, photo: 'Selecione um arquivo de imagem válido.' }));
-      entrada.value = '';
-      return;
-    }
-
-    if (arquivo.size > 5 * 1024 * 1024) {
-      this.erros.update((erros) => ({ ...erros, photo: 'A imagem deve ter no máximo 5 MB.' }));
-      entrada.value = '';
-      return;
-    }
-
-    this.salvando.set(true);
-    this.limparErro('photo');
-
-    this.perfilService.uploadFoto(arquivo).subscribe({
-      next: (resposta) => {
-        this.foto.set(resposta.photo);
-        this.authService.atualizarPerfilLocal({ foto: resposta.photo });
-        this.resumoInicial = this.resumoAtual();
-        this.salvando.set(false);
-        this.salvo.set(true);
-      },
-      error: () => {
-        this.erros.update((erros) => ({ ...erros, photo: 'Não foi possível enviar a foto. Tente novamente.' }));
-        this.salvando.set(false);
-      },
-    });
-
-    entrada.value = '';
-  }
-
-  removerFoto(): void {
-    this.salvando.set(true);
-    this.limparErro('photo');
-
-    this.perfilService.removerFoto().subscribe({
-      next: () => {
-        this.foto.set(null);
-        this.authService.atualizarPerfilLocal({ foto: null });
-        this.resumoInicial = this.resumoAtual();
-        this.salvando.set(false);
-        this.salvo.set(true);
-      },
-      error: () => {
-        this.erros.update((erros) => ({ ...erros, photo: 'Não foi possível remover a foto. Tente novamente.' }));
-        this.salvando.set(false);
-      },
-    });
   }
 
   salvar(): void {
@@ -294,7 +237,6 @@ export class PerfilProfessorPage implements OnInit {
         this.cidade.set(perfil.cidade?.trim() || '');
         this.estado.set(perfil.estado?.trim() || '');
         this.uf.set(perfil.uf?.trim() || '');
-        this.foto.set(perfil.photo);
         this.perfil.set(perfil.role);
         this.statusHomologacao.set(perfil.statusHomologacao || 'PENDENTE');
         this.statusVinculo.set(perfil.statusVinculo || 'PENDENTE');
@@ -313,7 +255,6 @@ export class PerfilProfessorPage implements OnInit {
           this.usuarioId.set(sessao.usuarioId ?? null);
           this.nome.set(sessao.nome);
           this.email.set(sessao.email);
-          this.foto.set(sessao.foto ?? null);
           this.perfil.set(sessao.perfil === 'ROLE_ADMIN' ? 'admin' : 'professor');
           this.usandoDadosDaSessao.set(true);
           this.resumoInicial = this.resumoAtual();
@@ -351,24 +292,15 @@ export class PerfilProfessorPage implements OnInit {
     return erros;
   }
 
-  private obterPerfilAtual(): PerfilDados {
+  private obterPerfilAtual(): Pick<PerfilDados, 'name' | 'email' | 'role'> {
     return {
       name: this.nome().trim(),
       email: this.email().trim(),
-      photo: this.foto(),
       role: this.perfil(),
     };
   }
 
   private resumoAtual(): string {
     return JSON.stringify(this.obterPerfilAtual());
-  }
-
-  private limparErro(campo: keyof PerfilErros): void {
-    this.erros.update((erros) => {
-      const proximo = { ...erros };
-      delete proximo[campo];
-      return proximo;
-    });
   }
 }

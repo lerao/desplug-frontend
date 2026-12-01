@@ -50,5 +50,5 @@ export interface PerfilDados {
   dataVinculacao?: string | null;
 }
 
-export type PerfilErros = Partial<Record<'name' | 'email' | 'photo', string>>;
+export type PerfilErros = Partial<Record<'name' | 'email', string>>;
 
