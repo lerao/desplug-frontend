@@ -4,12 +4,6 @@
       <ion-back-button defaultHref="/plano-aula" text="" aria-label="Voltar"></ion-back-button>
     </ion-buttons>
     <ion-title>Meu perfil</ion-title>
-    <ion-buttons slot="end">
-      <ion-button fill="clear" aria-label="Notificações" class="notification-button">
-        <ion-icon slot="icon-only" name="notifications-outline"></ion-icon>
-        <span class="notification-dot"></span>
-      </ion-button>
-    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
@@ -44,11 +38,6 @@
             <img *ngIf="foto() as p; else iniciais" [src]="p" alt="Foto de perfil" />
             <ng-template #iniciais><span>{{ previsualizarIniciais() }}</span></ng-template>
           </div>
-          <span class="online-dot" aria-label="Perfil ativo"></span>
-          <button *ngIf="editando()" type="button" class="cam" aria-label="Alterar foto" (click)="entradaFoto.click()" [disabled]="salvando()">
-            <ion-icon name="camera-outline"></ion-icon>
-          </button>
-          <input #entradaFoto type="file" accept="image/*" hidden (change)="aoSelecionarArquivo($event)" />
         </div>
         <div class="identity-copy">
           <h2>{{ nome() || 'Professor' }}</h2>
