@@ -3,7 +3,7 @@
     <ion-button
       class="back-button"
       fill="outline"
-      routerLink="/tabs"
+      routerLink="/home"
       aria-label="Voltar">
       <ion-icon slot="icon-only" name="arrow-back-outline"></ion-icon>
     </ion-button>
@@ -15,18 +15,25 @@
     <div class="session-details">
       <div class="studio-title">
         <strong>DesplugAI Studio</strong>
-        <span class="adapt-badge">Adaptar com IA</span>
+        <span class="adapt-badge">Fluxo de adaptação</span>
       </div>
-      <span>
-        Adaptando: <b>Introdução ao Pensamento Computacional</b> — Prof. Carlos Henrique
-      </span>
+      @if (planoBase) {
+        <span>
+          Plano: <b>{{ planoBase.titulo }}</b>
+          @if (planoBase.autor.nome) {
+            — {{ planoBase.autor.nome }}
+          }
+        </span>
+      } @else {
+        <span>Nenhum plano selecionado</span>
+      }
     </div>
   </div>
 
   <div class="conversation-toolbar">
     <div class="conversation-title">
       <strong>Chat de adaptação</strong>
-      <span>Refine o plano conversando com a IA</span>
+      <span>Personalize seu planejamento com a IA</span>
     </div>
     <div class="online-status" aria-label="Assistente online">
       <span></span>
@@ -67,6 +74,178 @@
       </article>
     }
 
+    @if (planoBase && !fluxoIniciado) {
+      <ion-button
+        class="start-button"
+        expand="block"
+        (click)="iniciarAdaptacao()">
+        Vamos começar
+        <ion-icon slot="end" name="chevron-forward-outline"></ion-icon>
+      </ion-button>
+    }
+
+    @if (planoBase && fluxoIniciado) {
+      <section class="adaptation-fields" aria-label="Formulário para adaptação do plano">
+        <div class="adaptation-fields__heading">
+          <strong>Personalize seu plano</strong>
+          <span>Revise os dados atuais e altere apenas o que deseja. Os demais valores serão mantidos.</span>
+        </div>
+
+        <section class="adaptation-section" aria-labelledby="general-info-title">
+          <div class="section-heading">
+            <h2 id="general-info-title">Informações gerais</h2>
+            <p>Dados do plano original que ajudam a orientar a adaptação.</p>
+          </div>
+
+          <div class="adaptation-field-grid">
+            <ion-input
+              label="Título do plano"
+              labelPlacement="stacked"
+              [value]="planoBase.titulo"
+              readonly
+              aria-label="Título do plano, somente leitura">
+            </ion-input>
+
+            <ion-select
+              label="Ano/série da turma"
+              labelPlacement="stacked"
+              interface="popover"
+              placeholder="Selecione o ano"
+              [(ngModel)]="serie">
+              <ion-select-option value="__fundamental_i" disabled>
+                Ensino Fundamental I
+              </ion-select-option>
+              @for (item of seriesFundamentalI; track item) {
+                <ion-select-option [value]="item">{{ item }}</ion-select-option>
+              }
+              <ion-select-option value="__fundamental_ii" disabled>
+                Ensino Fundamental II
+              </ion-select-option>
+              @for (item of seriesFundamentalII; track item) {
+                <ion-select-option [value]="item">{{ item }}</ion-select-option>
+              }
+              <ion-select-option value="__ensino_medio" disabled>
+                Ensino Médio
+              </ion-select-option>
+              @for (item of seriesEnsinoMedio; track item) {
+                <ion-select-option [value]="item">{{ item }}</ion-select-option>
+              }
+            </ion-select>
+
+            @if (planoBase.anosIndicados) {
+              <span class="field-notice">
+                Série do plano original: {{ planoBase.anosIndicados }}
+              </span>
+            }
+
+            <ion-select
+              label="Tipo de atividade"
+              labelPlacement="stacked"
+              interface="popover"
+              [(ngModel)]="tipoAtividade">
+              @for (item of tiposAtividadeDisponiveis; track item) {
+                <ion-select-option [value]="item">{{ item }}</ion-select-option>
+              }
+            </ion-select>
+
+            <ion-input
+              label="Componentes curriculares"
+              labelPlacement="stacked"
+              [(ngModel)]="componentesCurriculares">
+            </ion-input>
+
+            <div class="duration-inputs">
+              <ion-input
+                label="Duração estimada da aula (minutos)"
+                labelPlacement="stacked"
+                type="number"
+                min="0"
+                step="1"
+                inputmode="numeric"
+                placeholder="Ex.: 50"
+                [(ngModel)]="minutosDuracao">
+              </ion-input>
+
+              <ion-input
+                label="Quantidade de aulas"
+                labelPlacement="stacked"
+                type="number"
+                min="0"
+                step="1"
+                inputmode="numeric"
+                placeholder="Ex.: 3"
+                [(ngModel)]="quantidadeAulas">
+              </ion-input>
+            </div>
+
+            @if (duracaoOriginal) {
+              <span class="field-notice duration-reference">
+                Duração original do plano: {{ duracaoOriginal }}
+              </span>
+            }
+          </div>
+        </section>
+
+        <section class="adaptation-section" aria-labelledby="adaptation-info-title">
+          <div class="section-heading">
+            <h2 id="adaptation-info-title">Informações da adaptação</h2>
+            <p>Escolha o foco pedagógico e descreva a realidade da turma.</p>
+          </div>
+
+          <div class="adaptation-field-grid">
+            <ion-select
+              label="Habilidade BNCC"
+              labelPlacement="stacked"
+              interface="popover"
+              [(ngModel)]="habilidadeFoco"
+              [disabled]="carregandoHabilidades || habilidades.length === 0">
+              @for (habilidade of habilidades; track habilidade.codigo) {
+                <ion-select-option [value]="habilidade.codigo">
+                  {{ habilidade.codigo }} — {{ habilidade.descricao }}
+                </ion-select-option>
+              }
+            </ion-select>
+          </div>
+
+          @if (carregandoHabilidades) {
+            <span class="field-notice" role="status">Carregando habilidades BNCC...</span>
+          }
+          @if (erroHabilidades) {
+            <span class="field-notice field-notice--warning" role="status">{{ erroHabilidades }}</span>
+          }
+
+          <ion-textarea
+            label="Materiais disponíveis"
+            labelPlacement="stacked"
+            placeholder="Informe os materiais concretos disponíveis"
+            autoGrow="true"
+            [(ngModel)]="materiaisDisponiveis">
+          </ion-textarea>
+
+          <ion-textarea
+            label="Perfil da turma"
+            labelPlacement="stacked"
+            placeholder="Descreva características coletivas e necessidades pedagógicas"
+            autoGrow="true"
+            [(ngModel)]="perfilTurma">
+          </ion-textarea>
+
+          <ion-textarea
+            label="Orientações e instruções do professor"
+            labelPlacement="stacked"
+            placeholder="Inclua orientações específicas para a adaptação"
+            autoGrow="true"
+            [(ngModel)]="instrucoesAdicionais">
+          </ion-textarea>
+
+          <span class="privacy-notice">
+            Não inclua nomes de alunos nem dados pessoais identificáveis. Descreva apenas características coletivas da turma.
+          </span>
+        </section>
+
+      </section>
+    }
+
     @if (carregando) {
       <article class="message-row assistant-row">
         <div class="assistant-avatar" aria-hidden="true">
@@ -88,36 +267,18 @@
   </div>
 </ion-content>
 
-<ion-footer class="composer-footer">
-  <div class="composer">
-    <div class="input-wrapper">
-      <ion-textarea
-        [(ngModel)]="mensagem"
-        placeholder="Digite uma orientação ou ajuste..."
-        autoGrow="true"
-        rows="1"
-        maxlength="1000"
-        aria-label="Orientação para ajustar o plano"
-        (keydown)="pressionarTecla($event)">
-      </ion-textarea>
-
-      <ion-button
-        class="send-button"
-        fill="clear"
-        aria-label="Enviar orientação"
-        (click)="enviarMensagem()"
-        [disabled]="!mensagem.trim() || carregando">
-        <ion-icon slot="icon-only" name="send-outline"></ion-icon>
-      </ion-button>
-    </div>
-
+@if (planoBase && fluxoIniciado) {
+  <ion-footer class="adaptation-footer">
+    @if (erroRequisicao) {
+      <p class="adaptation-error" role="alert">{{ erroRequisicao }}</p>
+    }
     <ion-button
       class="generate-button"
       expand="block"
-      [disabled]="carregando"
+      [disabled]="!podeSolicitarAdaptacao"
       (click)="gerarPlanoAula()">
-      Gerar plano de aula
+      {{ carregando ? 'Adaptando plano...' : 'Adaptar plano de aula' }}
       <ion-icon slot="end" name="chevron-forward-outline"></ion-icon>
     </ion-button>
-  </div>
-</ion-footer>
+  </ion-footer>
+}

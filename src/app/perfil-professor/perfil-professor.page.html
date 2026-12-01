@@ -103,6 +103,102 @@
         <div class="institutional-link"><span class="section-icon"><ion-icon name="business-outline"></ion-icon></span><div><span>Vínculo com a Secretaria</span><strong>{{ rotuloVinculoSecretaria() }}</strong></div></div>
       </section>
 
+      <section class="info-card my-plans-card" aria-labelledby="my-plans-title">
+        <div class="card-heading my-plans-heading">
+          <span class="section-icon"><ion-icon name="document-text-outline"></ion-icon></span>
+          <div class="my-plans-heading__copy">
+            <h2 id="my-plans-title">Meus planos de aula</h2>
+            <p>Planos criados e adaptados na sua conta ({{ planos().length }})</p>
+          </div>
+          <ion-button
+            fill="clear"
+            size="small"
+            class="plans-refresh-btn"
+            aria-label="Atualizar planos"
+            [disabled]="carregandoPlanos()"
+            (click)="recarregarPlanos()">
+            <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+          </ion-button>
+        </div>
+
+        <div *ngIf="carregandoPlanos()" class="plans-loading" role="status">
+          <ion-spinner name="crescent"></ion-spinner>
+          <span>Carregando seus planos de aula...</span>
+        </div>
+
+        <div *ngIf="!carregandoPlanos() && erroPlanos()" class="plans-error" role="alert">
+          <p>{{ erroPlanos() }}</p>
+          <ion-button fill="outline" size="small" (click)="recarregarPlanos()">Tentar novamente</ion-button>
+        </div>
+
+        <p *ngIf="!carregandoPlanos() && !erroPlanos() && planos().length === 0" class="plans-empty">
+          Você ainda não possui planos de aula cadastrados ou adaptados.
+        </p>
+
+        <div *ngIf="!carregandoPlanos() && !erroPlanos() && planos().length > 0" class="plans-list">
+          <article *ngFor="let plano of planos()" class="plan-item">
+            <div class="plan-item__badges">
+              <span
+                class="plan-status-pill"
+                [class.plan-status-pill--published]="plano.status === 'Publicado'"
+                [class.plan-status-pill--pending]="plano.status === 'Pendente de moderação'">
+                {{ plano.status }}
+              </span>
+              <span *ngIf="plano.isGeradoIA" class="plan-ia-pill">
+                <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon>
+                Adaptado com IA
+              </span>
+              <span class="plan-id-pill">ID #{{ plano.id }}</span>
+            </div>
+
+            <h3 class="plan-item__title">{{ plano.titulo }}</h3>
+            <p class="plan-item__summary">{{ plano.resumo }}</p>
+
+            <div class="plan-item__meta">
+              <span>{{ plano.etapaEnsino }}</span>
+              <span *ngIf="plano.tipoAtividade">· {{ plano.tipoAtividade }}</span>
+              <span *ngIf="plano.duracao">· {{ plano.duracao }}</span>
+            </div>
+
+            <div class="plan-item__actions">
+              <ion-button
+                fill="outline"
+                size="small"
+                class="plan-details-btn"
+                [routerLink]="['/detalhes-plano', plano.id]">
+                <ion-icon slot="start" name="open-outline"></ion-icon>
+                Ver detalhes
+              </ion-button>
+
+              <ion-button
+                size="small"
+                class="plan-pdf-btn"
+                [color]="pdfGeradoId() === plano.id ? 'success' : 'primary'"
+                [disabled]="baixandoPdfId() !== null"
+                (click)="baixarPlanoPdf(plano.id)">
+                <ion-spinner *ngIf="baixandoPdfId() === plano.id" slot="start" name="crescent"></ion-spinner>
+                <ion-icon
+                  *ngIf="baixandoPdfId() !== plano.id"
+                  slot="start"
+                  [name]="pdfGeradoId() === plano.id ? 'checkmark-circle-outline' : 'download-outline'">
+                </ion-icon>
+                {{
+                  baixandoPdfId() === plano.id
+                    ? 'Gerando PDF...'
+                    : pdfGeradoId() === plano.id
+                      ? 'PDF gerado'
+                      : 'Baixar PDF'
+                }}
+              </ion-button>
+            </div>
+
+            <p *ngIf="erroDownloadPorPlano()[plano.id]" class="plan-download-error" role="alert">
+              {{ erroDownloadPorPlano()[plano.id] }}
+            </p>
+          </article>
+        </div>
+      </section>
+
       <form *ngIf="editando()" class="edit-card" (ngSubmit)="salvar()" novalidate>
         <h2>Dados pessoais</h2>
         <label class="field">

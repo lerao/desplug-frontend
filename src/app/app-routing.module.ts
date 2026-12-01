@@ -38,10 +38,12 @@ const routes: Routes = [
   },
   {
     path: 'plano-ia',
+    canActivate: [authGuard],
     loadChildren: () => import('./plano-ia/plano-ia.module').then(m => m.PlanoIaPageModule)
   },
   {
     path: 'plano-final-ia',
+    canActivate: [authGuard],
     loadChildren: () => import('./plano-final-ia/plano-final-ia.module').then(m => m.PlanoFinalIaPageModule)
   },
   {

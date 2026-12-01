@@ -375,7 +375,7 @@
                 <span>{{ quantidadeCurtidas(plano.id) }}</span>
               </button>
                 <button type="button" class="metric-item metric-adaptations" title="Adaptações / Derivações"
-                  routerLink="/chat-ia">
+                  [routerLink]="['/chat-ia', plano.id]" [state]="{ planoBaseAdaptacao: plano }">
                   <ion-icon name="git-branch-outline"></ion-icon>
                   {{ plano.quantidadeAdaptacoes }}
                 </button>

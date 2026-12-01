@@ -1,17 +1,16 @@
+import type { TipoAtividade } from "../services/plano-aula.service";
+
 export interface BnccSkill {
+  id?: number;
   code: string;
   title: string;
   description: string;
 }
 
-export interface PlanStep {
-  title: string;
-  time: string;
-  text: string;
-}
-
 export interface LessonPlan {
+  id: number | null;
   status: "RASCUNHO" | "PENDENTE_MODERACAO" | "PUBLICADO" | "ARQUIVADO";
+  imageCover: string;
   title: string;
   summary: string;
   grade: string;
@@ -20,16 +19,16 @@ export interface LessonPlan {
   activityType: string;
   curricularComponents: string[];
   skillCodes: string[];
-  reason: string;
-  objective: string;
+  skillDetails: BnccSkill[];
+  methodology: string;
   materials: string[];
   availableMaterials: string[];
   classProfile: string;
   teacherInstructions: string;
-  steps: PlanStep[];
   assessment: string;
   generatedByAI: boolean;
   isDerived: boolean;
+  adaptationContextId: number | null;
   origin: {
     id: number | null;
     title: string;
@@ -39,20 +38,21 @@ export interface LessonPlan {
 
 export function createDefaultLessonPlan(): LessonPlan {
   return {
+    id: null,
     status: "RASCUNHO",
+    imageCover: "/assets/image/logo.png",
     title: "Missão Algoritmo: caminhos e comandos sem telas",
     summary:
       "Atividade desplugada criada com base no contexto da turma e nos materiais disponíveis.",
     grade: "6º ano",
     teachingStage: "Ensino Fundamental — Anos Finais",
     duration: "45 minutos",
-    activityType: "Atividade colaborativa",
+    activityType: "Atividade desplugada",
     curricularComponents: ["Computação"],
     skillCodes: ["EF06CO01"],
-    reason:
-      "A adaptação transforma conceitos de algoritmos e depuração em uma experiência concreta, colaborativa e adequada à turma. Os materiais acessíveis substituem recursos digitais sem alterar o objetivo pedagógico do plano-base.",
-    objective:
-      "Elaborar, executar e revisar uma sequência lógica de instruções para resolver um desafio, identificando a importância da clareza e da depuração.",
+    skillDetails: [],
+    methodology:
+      "Organize a turma em grupos de quatro estudantes para construir o percurso, criar comandos em cartões, testar as sequências entre grupos, depurar falhas e realizar uma síntese coletiva.",
     materials: [
       "Papelão",
       "Tampinhas",
@@ -73,37 +73,11 @@ export function createDefaultLessonPlan(): LessonPlan {
       "Turma do 6º ano organizada em grupos de quatro estudantes, com interesse por desafios e jogos de percurso.",
     teacherInstructions:
       "Priorizar a colaboração, o teste entre grupos e a revisão das instruções.",
-    steps: [
-      {
-        title: "Apresentação do desafio",
-        time: "5 min",
-        text: "Organize a turma em grupos de quatro e apresente a missão: criar uma sequência de instruções capaz de conduzir um colega por um percurso.",
-      },
-      {
-        title: "Construção do percurso",
-        time: "10 min",
-        text: "Use papelão como base e tampinhas para marcar ponto de partida, obstáculos e destino.",
-      },
-      {
-        title: "Criação do algoritmo",
-        time: "15 min",
-        text: "Cada grupo registra comandos simples em cartões e ordena as ações necessárias para concluir o percurso.",
-      },
-      {
-        title: "Teste e depuração",
-        time: "10 min",
-        text: "Um grupo executa o algoritmo de outro exatamente como foi escrito, identifica instruções ambíguas ou falhas e propõe correções.",
-      },
-      {
-        title: "Síntese coletiva",
-        time: "5 min",
-        text: "Compare as estratégias e convide os grupos a explicar como revisaram suas sequências.",
-      },
-    ],
     assessment:
       "Rubrica formativa: sequência lógica (constrói instruções em ordem e chega ao destino); depuração (identifica e corrige falhas); colaboração (participa e considera as contribuições do grupo). Registre evidências durante os testes e a síntese.",
     generatedByAI: true,
     isDerived: true,
+    adaptationContextId: null,
     origin: {
       id: null,
       title: "Introdução ao Pensamento Computacional",
@@ -143,37 +117,119 @@ export function normalizeLessonPlan(value: unknown): LessonPlan {
     stored.status && allowedStatuses.includes(stored.status)
       ? stored.status
       : defaults.status;
+  const grade = typeof stored.grade === "string" ? stored.grade : defaults.grade;
 
   return {
-    ...defaults,
-    ...stored,
+    id:
+      typeof stored.id === "number" && Number.isSafeInteger(stored.id) && stored.id > 0
+        ? stored.id
+        : null,
     status,
+    imageCover:
+      typeof stored.imageCover === "string" && stored.imageCover.trim()
+        ? stored.imageCover
+        : defaults.imageCover,
+    title: typeof stored.title === "string" ? stored.title : defaults.title,
+    summary: typeof stored.summary === "string" ? stored.summary : defaults.summary,
+    grade,
     teachingStage:
       typeof stored.teachingStage === "string"
         ? stored.teachingStage
-        : teachingStageForGrade(
-            typeof stored.grade === "string" ? stored.grade : defaults.grade,
-          ),
-    skillCodes: validSkillCodes,
+        : teachingStageForGrade(grade),
+    duration:
+      typeof stored.duration === "string" ? stored.duration : defaults.duration,
     activityType,
     curricularComponents: Array.isArray(stored.curricularComponents)
       ? stored.curricularComponents
       : defaults.curricularComponents,
+    skillCodes: validSkillCodes,
+    skillDetails: Array.isArray(stored.skillDetails)
+      ? stored.skillDetails
+          .filter(
+            (skill): skill is BnccSkill =>
+              !!skill &&
+              typeof skill.code === "string" &&
+              typeof skill.title === "string" &&
+              typeof skill.description === "string",
+          )
+          .map((skill) => ({
+            ...(typeof skill.id === "number" &&
+            Number.isSafeInteger(skill.id) &&
+            skill.id > 0
+              ? { id: skill.id }
+              : {}),
+            code: skill.code,
+            title: skill.title,
+            description: skill.description,
+          }))
+      : defaults.skillDetails,
+    methodology:
+      typeof stored.methodology === "string"
+        ? stored.methodology
+        : defaults.methodology,
     materials: Array.isArray(stored.materials)
       ? stored.materials
       : defaults.materials,
     availableMaterials: Array.isArray(stored.availableMaterials)
       ? stored.availableMaterials
       : defaults.availableMaterials,
-    steps: Array.isArray(stored.steps) ? stored.steps : defaults.steps,
+    classProfile:
+      typeof stored.classProfile === "string"
+        ? stored.classProfile
+        : defaults.classProfile,
+    teacherInstructions:
+      typeof stored.teacherInstructions === "string"
+        ? stored.teacherInstructions
+        : defaults.teacherInstructions,
+    assessment:
+      typeof stored.assessment === "string"
+        ? stored.assessment
+        : defaults.assessment,
+    generatedByAI:
+      typeof stored.generatedByAI === "boolean"
+        ? stored.generatedByAI
+        : defaults.generatedByAI,
+    isDerived:
+      typeof stored.isDerived === "boolean"
+        ? stored.isDerived
+        : defaults.isDerived,
+    adaptationContextId:
+      typeof stored.adaptationContextId === "number" &&
+      Number.isSafeInteger(stored.adaptationContextId) &&
+      stored.adaptationContextId > 0
+        ? stored.adaptationContextId
+        : null,
     origin: { ...defaults.origin, ...stored.origin },
   };
 }
 
 export function teachingStageForGrade(grade: string): string {
-  if (grade === "Ensino médio") return "Ensino Médio";
+  if (grade.toLocaleLowerCase("pt-BR").includes("ensino médio")) {
+    return "Ensino Médio";
+  }
   const year = Number.parseInt(grade, 10);
   if (year >= 1 && year <= 5) return "Ensino Fundamental — Anos Iniciais";
   if (year >= 6 && year <= 9) return "Ensino Fundamental — Anos Finais";
   return "Educação Infantil";
+}
+
+export function toApiActivityType(value: string): TipoAtividade {
+  const normalized = String(value ?? "").trim().toLocaleLowerCase("pt-BR");
+  const values: Record<string, TipoAtividade> = {
+    "plano de aula": "PLANO_AULA",
+    "atividade desplugada": "ATIVIDADE_DESPLUGADA",
+    desplugada: "ATIVIDADE_DESPLUGADA",
+    "atividade maker": "PROJETO_MAKER",
+    maker: "PROJETO_MAKER",
+    "projeto maker": "PROJETO_MAKER",
+    "atividade digital": "ATIVIDADE_DIGITAL",
+    digital: "ATIVIDADE_DIGITAL",
+  };
+  const activityType = values[normalized];
+  if (!activityType) {
+    throw new Error(
+      `O tipo de atividade “${String(value ?? "").trim() || "não informado"}” não é aceito pelo servidor. Selecione Plano de Aula, Desplugada, Maker ou Digital.`
+    );
+  }
+  return activityType;
 }

@@ -1,7 +1,18 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { addIcons } from 'ionicons';
+import {
+  checkmarkCircleOutline,
+  documentTextOutline,
+  downloadOutline,
+  openOutline,
+  refreshOutline,
+  sparklesOutline,
+} from 'ionicons/icons';
+import { finalize } from 'rxjs';
 import { PerfilService } from '../services/perfil.service';
 import { AuthService } from '../security/auth.service';
 import { PerfilDados, PerfilErros } from '../models/perfil.model';
+import { PlanoAula, PlanoAulaService } from '../services/plano-aula.service';
 
 @Component({
   selector: 'app-perfil-professor',
@@ -12,8 +23,10 @@ import { PerfilDados, PerfilErros } from '../models/perfil.model';
 export class PerfilProfessorPage implements OnInit {
   private perfilService = inject(PerfilService);
   private authService = inject(AuthService);
+  private planoAulaService = inject(PlanoAulaService, { optional: true });
 
   private resumoInicial = '';
+  private ultimoAutorCarregado: number | null = null;
 
   readonly usuarioId = signal<number | null>(null);
   readonly nome = signal('');
@@ -43,13 +56,105 @@ export class PerfilProfessorPage implements OnInit {
   readonly salvandoSenha = signal(false);
   readonly erroSenha = signal('');
   readonly senhaAtualizada = signal(false);
+  readonly planos = signal<PlanoAula[]>([]);
+  readonly carregandoPlanos = signal(false);
+  readonly erroPlanos = signal('');
+  readonly baixandoPdfId = signal<number | null>(null);
+  readonly pdfGeradoId = signal<number | null>(null);
+  readonly erroDownloadPorPlano = signal<Record<number, string>>({});
 
   readonly ehAdministrador = computed(() => this.perfil() === 'admin');
   readonly rotuloPerfil = computed(() => this.ehAdministrador() ? 'Administrador' : 'Professor');
   readonly temAlteracoes = computed(() => this.resumoAtual() !== this.resumoInicial);
 
+  constructor() {
+    addIcons({
+      checkmarkCircleOutline,
+      documentTextOutline,
+      downloadOutline,
+      openOutline,
+      refreshOutline,
+      sparklesOutline,
+    });
+  }
+
   ngOnInit(): void {
     this.carregarPerfil();
+    this.carregarPlanosDoProfessor();
+  }
+
+  ionViewWillEnter(): void {
+    this.carregarPlanosDoProfessor();
+  }
+
+  recarregarPlanos(): void {
+    this.carregarPlanosDoProfessor(undefined, true);
+  }
+
+  baixarPlanoPdf(planoId: number): void {
+    if (
+      !this.planoAulaService ||
+      !Number.isSafeInteger(planoId) ||
+      planoId <= 0 ||
+      this.baixandoPdfId() !== null
+    ) {
+      return;
+    }
+
+    this.baixandoPdfId.set(planoId);
+    this.erroDownloadPorPlano.update((erros) => {
+      const proximo = { ...erros };
+      delete proximo[planoId];
+      return proximo;
+    });
+
+    this.planoAulaService
+      .getPlanDownloadUrl(planoId)
+      .pipe(
+        finalize(() => {
+          this.baixandoPdfId.set(null);
+        })
+      )
+      .subscribe({
+        next: (response) => {
+          let link: HTMLAnchorElement | undefined;
+          try {
+            if (!response || response.idPlano !== planoId) {
+              this.definirErroDownloadPlano(planoId, 'O servidor retornou o PDF de outro plano de aula.');
+              return;
+            }
+
+            const rawUrl = response.urlDownload?.trim();
+            if (!rawUrl) {
+              this.definirErroDownloadPlano(planoId, 'O servidor não retornou a URL de download do PDF.');
+              return;
+            }
+
+            const parsedUrl = new URL(rawUrl, document.baseURI);
+            if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') {
+              this.definirErroDownloadPlano(planoId, 'O servidor retornou uma URL de download inválida.');
+              return;
+            }
+
+            link = document.createElement('a');
+            link.href = parsedUrl.href;
+            link.hidden = true;
+            document.body.appendChild(link);
+            link.click();
+
+            this.pdfGeradoId.set(planoId);
+          } catch (error) {
+            console.error('Erro ao iniciar o download do PDF:', error);
+            this.definirErroDownloadPlano(planoId, 'Não foi possível iniciar o download do PDF. Tente novamente.');
+          } finally {
+            link?.remove();
+          }
+        },
+        error: (error: unknown) => {
+          console.error('Erro ao solicitar o download do PDF pelo perfil:', error);
+          this.definirErroDownloadPlano(planoId, this.obterMensagemErroDownload(error));
+        },
+      });
   }
 
   previsualizarIniciais(): string {
@@ -305,6 +410,9 @@ export class PerfilProfessorPage implements OnInit {
         this.salvo.set(false);
         this.resumoInicial = this.resumoAtual();
         this.carregando.set(false);
+        if (perfil.id && perfil.id !== this.ultimoAutorCarregado) {
+          this.carregarPlanosDoProfessor(perfil.id);
+        }
       },
       error: (erro) => {
         this.carregando.set(false);
@@ -370,5 +478,83 @@ export class PerfilProfessorPage implements OnInit {
       delete proximo[campo];
       return proximo;
     });
+  }
+
+  private carregarPlanosDoProfessor(autorIdParam?: number, forcar = false): void {
+    if (!this.planoAulaService) {
+      return;
+    }
+
+    const autorId = autorIdParam ?? this.usuarioId() ?? this.authService.sessaoAtual()?.usuarioId ?? null;
+    if (!autorId || !Number.isSafeInteger(autorId) || autorId <= 0) {
+      return;
+    }
+
+    if (this.carregandoPlanos() && !forcar) {
+      return;
+    }
+
+    this.ultimoAutorCarregado = autorId;
+    this.carregandoPlanos.set(true);
+    this.erroPlanos.set('');
+
+    this.planoAulaService
+      .getPlanosPorAutor(autorId, 0, 50)
+      .pipe(
+        finalize(() => {
+          this.carregandoPlanos.set(false);
+        })
+      )
+      .subscribe({
+        next: (resposta) => {
+          const ordenados = [...(resposta?.content ?? [])].sort((a, b) => {
+            const dataA = a.dataCriacao ? Date.parse(a.dataCriacao) : 0;
+            const dataB = b.dataCriacao ? Date.parse(b.dataCriacao) : 0;
+            if (!Number.isNaN(dataA) && !Number.isNaN(dataB) && dataA !== dataB) {
+              return dataB - dataA;
+            }
+            return b.id - a.id;
+          });
+          this.planos.set(ordenados);
+        },
+        error: (erro) => {
+          console.error('Erro ao carregar os planos de aula do professor:', erro);
+          this.erroPlanos.set('Não foi possível carregar seus planos de aula. Tente novamente.');
+        },
+      });
+  }
+
+  private definirErroDownloadPlano(planoId: number, mensagem: string): void {
+    this.erroDownloadPorPlano.update((erros) => ({
+      ...erros,
+      [planoId]: mensagem,
+    }));
+  }
+
+  private obterMensagemErroDownload(error: unknown): string {
+    const errObj = error as {
+      name?: unknown;
+      status?: unknown;
+      message?: unknown;
+      error?: { name?: unknown; message?: unknown };
+    } | null;
+
+    const isTimeout =
+      errObj?.name === 'TimeoutError' ||
+      errObj?.error?.name === 'TimeoutError' ||
+      errObj?.status === 408 ||
+      errObj?.status === 504 ||
+      (typeof errObj?.message === 'string' &&
+        errObj.message.toLowerCase().includes('timeout'));
+
+    if (isTimeout) {
+      return 'O tempo limite foi atingido ao gerar o PDF. A primeira geração pode demorar mais — tente novamente.';
+    }
+
+    if (typeof errObj?.error?.message === 'string' && errObj.error.message.trim()) {
+      return errObj.error.message.trim();
+    }
+
+    return 'Não foi possível gerar o PDF do plano. Tente novamente.';
   }
 }
