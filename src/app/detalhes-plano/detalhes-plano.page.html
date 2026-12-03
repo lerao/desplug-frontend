@@ -1,6 +1,44 @@
 <ng-container *ngIf="status$ | async as status">
   <ion-header>
-    <app-header backButtonText="Voltar"></app-header>
+    <app-header backButtonText="Voltar">
+      <ion-buttons slot="end" header-actions>
+        <ng-container *ngIf="!status.carregando && professorLogado()">
+          <ng-container *ngIf="planIdForDownload as planoId">
+            <ion-button
+              [color]="isPdfGeneratedFor(planoId) ? 'success' : 'primary'"
+              [disabled]="isDownloading()"
+              [attr.aria-label]="
+                isDownloading()
+                  ? 'Gerando PDF do plano'
+                  : isPdfGeneratedFor(planoId)
+                    ? 'PDF gerado'
+                    : 'Baixar plano de aula'
+              "
+              (click)="downloadPlan(planoId)"
+            >
+              <ng-container *ngIf="isDownloading(); else downloadStatus">
+                <ion-spinner slot="start" name="crescent"></ion-spinner>
+              </ng-container>
+              <ng-template #downloadStatus>
+                <ng-container *ngIf="isPdfGeneratedFor(planoId); else downloadIcon">
+                  <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
+                </ng-container>
+              </ng-template>
+              <ng-template #downloadIcon>
+                <ion-icon slot="start" name="download-outline"></ion-icon>
+              </ng-template>
+              {{
+                isDownloading()
+                  ? 'Gerando PDF...'
+                  : isPdfGeneratedFor(planoId)
+                    ? 'PDF gerado'
+                    : 'Baixar plano de aula'
+              }}
+            </ion-button>
+          </ng-container>
+        </ng-container>
+      </ion-buttons>
+    </app-header>
   </ion-header>
 
   <ion-content class="plan-detail-content">
@@ -9,42 +47,10 @@
       <p>Carregando os detalhes do plano...</p>
     </div>
 
-    <ng-template #downloadCard>
-      @if (professorLogado()) {
-        @if (planIdForDownload; as planoId) {
-          <ion-card class="section-card download-card">
-            <ion-card-content>
-              <ion-button
-                expand="block"
-                [color]="isPdfGeneratedFor(planoId) ? 'success' : 'primary'"
-                class="download-button"
-                [disabled]="isDownloading()"
-                (click)="downloadPlan(planoId)"
-              >
-                @if (isDownloading()) {
-                  <ion-spinner slot="start" name="crescent"></ion-spinner>
-                } @else if (isPdfGeneratedFor(planoId)) {
-                  <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
-                } @else {
-                  <ion-icon slot="start" name="download-outline"></ion-icon>
-                }
-                {{
-                  isDownloading()
-                    ? 'Gerando PDF...'
-                    : isPdfGeneratedFor(planoId)
-                      ? 'PDF gerado'
-                      : 'Baixar plano de aula'
-                }}
-              </ion-button>
-              <p class="download-hint">A primeira geração pode demorar um pouco mais.</p>
-              @if (downloadError(); as error) {
-                <p class="download-error" role="alert">{{ error }}</p>
-              }
-            </ion-card-content>
-          </ion-card>
-        }
-      }
-    </ng-template>
+    <div *ngIf="!status.carregando && professorLogado() && planIdForDownload" class="download-feedback">
+      <p class="download-hint">A primeira geração pode demorar um pouco mais.</p>
+      <p *ngIf="downloadError() as error" class="download-error" role="alert">{{ error }}</p>
+    </div>
 
     <ng-container *ngIf="status.plano as plano">
 
@@ -179,8 +185,6 @@
           </div>
         </ion-card-content>
       </ion-card>
-
-      <ng-container *ngTemplateOutlet="downloadCard"></ng-container>
 
       <!-- COMENTÁRIOS / FEEDBACKS -->
       <ion-card class="section-card feedbacks-card" aria-labelledby="feedbacks-title">
@@ -320,7 +324,6 @@
     </ng-container>
 
     <ng-container *ngIf="!status.carregando && !status.plano">
-      <ng-container *ngTemplateOutlet="downloadCard"></ng-container>
       <div class="feedback-state" role="alert">
         <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
         <h1>Plano não encontrado</h1>
