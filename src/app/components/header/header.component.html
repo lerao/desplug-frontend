@@ -5,9 +5,9 @@
         <ion-icon slot="start" [name]="iconName"></ion-icon>
         {{ backButtonText }}
       </ion-button>
-      <ng-content select="[header-actions]"></ng-content>
     </ion-buttons>
 
     <ion-title>{{ title }}</ion-title>
+    <ng-content select="[header-actions]"></ng-content>
   </ion-toolbar>
 </ion-header>
