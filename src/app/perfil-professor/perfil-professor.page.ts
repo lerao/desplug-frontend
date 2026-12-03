@@ -411,7 +411,6 @@ export class PerfilProfessorPage implements OnInit {
   private resumoAtual(): string {
     return JSON.stringify(this.obterPerfilAtual());
   }
-<<<<<<< HEAD
 
   private limparErro(campo: keyof PerfilErros): void {
     this.erros.update((erros) => {
@@ -498,6 +497,4 @@ export class PerfilProfessorPage implements OnInit {
 
     return 'Não foi possível gerar o PDF do plano. Tente novamente.';
   }
-=======
->>>>>>> feat/upload_imagem
 }
