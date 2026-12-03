@@ -1,43 +1,37 @@
 <ng-container *ngIf="status$ | async as status">
   <ion-header>
     <app-header backButtonText="Voltar">
-      <ion-buttons slot="end" header-actions>
-        <ng-container *ngIf="!status.carregando && professorLogado()">
-          <ng-container *ngIf="planIdForDownload as planoId">
-            <ion-button
-              [color]="isPdfGeneratedFor(planoId) ? 'success' : 'primary'"
-              [disabled]="isDownloading()"
-              [attr.aria-label]="
-                isDownloading()
-                  ? 'Gerando PDF do plano'
-                  : isPdfGeneratedFor(planoId)
-                    ? 'PDF gerado'
-                    : 'Baixar plano de aula'
-              "
-              (click)="downloadPlan(planoId)"
-            >
-              <ng-container *ngIf="isDownloading(); else downloadStatus">
-                <ion-spinner slot="start" name="crescent"></ion-spinner>
-              </ng-container>
-              <ng-template #downloadStatus>
-                <ng-container *ngIf="isPdfGeneratedFor(planoId); else downloadIcon">
-                  <ion-icon slot="start" name="checkmark-circle-outline"></ion-icon>
-                </ng-container>
-              </ng-template>
-              <ng-template #downloadIcon>
-                <ion-icon slot="start" name="download-outline"></ion-icon>
-              </ng-template>
-              {{
-                isDownloading()
-                  ? 'Gerando PDF...'
-                  : isPdfGeneratedFor(planoId)
-                    ? 'PDF gerado'
-                    : 'Baixar plano de aula'
-              }}
-            </ion-button>
-          </ng-container>
-        </ng-container>
-      </ion-buttons>
+      <ion-button
+        *ngIf="getDownloadablePlanId(status.carregando) as planoId"
+        header-actions
+        fill="clear"
+        [color]="isPdfGeneratedFor(planoId) ? 'success' : 'primary'"
+        [disabled]="isDownloading()"
+        [attr.aria-label]="
+          isDownloading()
+            ? 'Gerando PDF do plano'
+            : isPdfGeneratedFor(planoId)
+              ? 'PDF gerado'
+              : 'Baixar plano de aula'
+        "
+        [title]="
+          isDownloading()
+            ? 'Gerando PDF do plano'
+            : isPdfGeneratedFor(planoId)
+              ? 'PDF gerado'
+              : 'Baixar plano de aula'
+        "
+        (click)="downloadPlan(planoId)"
+      >
+        <ion-spinner *ngIf="isDownloading(); else downloadIcon" slot="icon-only" name="crescent"></ion-spinner>
+        <ng-template #downloadIcon>
+          <ion-icon
+            slot="icon-only"
+            [name]="isPdfGeneratedFor(planoId) ? 'checkmark-circle-outline' : 'download-outline'"
+            aria-hidden="true"
+          ></ion-icon>
+        </ng-template>
+      </ion-button>
     </app-header>
   </ion-header>
 
