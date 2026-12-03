@@ -1,7 +1,7 @@
 <ng-container *ngIf="status$ | async as status">
   <ion-header>
     <app-header backButtonText="Voltar">
-      <ion-buttons slot="end" header-actions>
+      <ion-buttons slot="end" header-actions class="header-download-actions">
         <ion-button
           *ngIf="getDownloadablePlanId(status.carregando) as planoId"
           fill="clear"

@@ -6,6 +6,10 @@ ion-header ion-toolbar {
   border-bottom: 1px solid var(--color-card-border);
 }
 
+.header-download-actions {
+  margin-inline-start: auto;
+}
+
 .plan-title-toolbar {
   --min-height: 54px;
   --padding-start: 8px;
