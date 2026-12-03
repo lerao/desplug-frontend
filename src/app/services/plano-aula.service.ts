@@ -219,7 +219,7 @@ export class PlanoAulaService {
 
   constructor(private http: HttpClient, private authService: AuthService) { }
 
-  cadastrarPlano(dados: PlanoAulaRequest): Observable<PlanoAulaResponse> {
+  cadastrarPlano(dados: PlanoAulaRequest, arquivoCapa?: File | null): Observable<PlanoAulaResponse> {
 
     const sessao = this.authService.sessaoAtual();
 
@@ -235,8 +235,18 @@ export class PlanoAulaService {
         id: sessao.usuarioId
       }
     };
+    
+    const formData = new FormData();
+    formData.append(
+      'dto',
+      new Blob([JSON.stringify(dadosUsuario)], { type: 'application/json' })
+    );
 
-    return this.http.post<PlanoAulaResponse>(`${this.apiUrl}/plano-aula`, dadosUsuario);
+    if (arquivoCapa) {
+      formData.append('imagemCapa', arquivoCapa, arquivoCapa.name);
+    }
+
+    return this.http.post<PlanoAulaResponse>(`${this.apiUrl}/plano-aula`, formData);
   }
 
   atualizarPlano(id: number, dados: PlanoAulaRequest): Observable<PlanoAulaResponse> {

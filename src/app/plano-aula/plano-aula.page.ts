@@ -1,6 +1,5 @@
 import { Component, OnInit, computed, signal } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { Filesystem, Directory } from '@capacitor/filesystem';
 import { PlanoAulaService, PlanoAulaRequest, HabilidadeBncc, TipoAtividade, EtapaEnsino } from '../services/plano-aula.service';
 import { AppDialogService } from '../shared/app-dialog/app-dialog.service';
 import { AppDialogSelectOption } from '../shared/app-dialog/app-dialog.component';
@@ -41,6 +40,9 @@ export class PlanoAulaPage implements OnInit {
   readonly labelComponenteCurricular = computed(() =>
     this.obterLabelOpcao(this.opcoesComponenteCurricular, this.componenteCurricularSelecionado(), 'Selecionar componente...')
   );
+  readonly logoCapa = '/assets/image/logo.png';
+  arquivoCapaSelecionado: File | null = null;
+  imagemCapaPreview: string | null = null;
 
   etapasTitulos: Record<number, string> = {
     1: 'Identificação',
@@ -331,7 +333,7 @@ export class PlanoAulaPage implements OnInit {
 
     this.salvando = true;
 
-    this.planoAulaApi.cadastrarPlano(dadosPlano)
+    this.planoAulaApi.cadastrarPlano(dadosPlano, this.arquivoCapaSelecionado)
       .pipe(
         finalize(() => {
           this.salvando = false;
@@ -423,47 +425,36 @@ export class PlanoAulaPage implements OnInit {
     return isValid;
   }
 
-  async onFileSelected(event: any) {
-    const ficheiro = event.target.files[0];
-
-    if (ficheiro) {
-      try {
-        const base64Data = await this.converterParaBase64(ficheiro);
-
-        const nomeFicheiro = `${new Date().getTime()}_${ficheiro.name}`;
-
-        const resultado = await Filesystem.writeFile({
-          path: nomeFicheiro,
-          data: base64Data,
-          directory: Directory.Data
-        });
-
-        this.planoForm.patchValue({ imagem_capa: resultado.uri });
-        console.log('Ficheiro guardado com sucesso no caminho:', resultado.uri);
-        alert('Imagem guardada localmente com sucesso!');
-
-      } catch (erro) {
-        console.error('Erro ao guardar o ficheiro:', erro);
-        alert('Ocorreu um erro ao guardar a imagem.');
-      }
+  private atualizarPreviewAtual(): void {
+    if (this.imagemCapaPreview?.startsWith('blob:')) {
+      URL.revokeObjectURL(this.imagemCapaPreview);
     }
   }
 
-  private converterParaBase64(ficheiro: File): Promise<string> {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
+  imagemSelecionada(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const ficheiro = input.files?.[0] ?? null;
 
-      reader.onload = () => {
-        const stringBase64 = reader.result as string;
-        const base64Limpo = stringBase64.split(',')[1];
-        resolve(base64Limpo);
-      };
+    if (!ficheiro) {
+      return;
+    }
 
-      reader.onerror = (erro) => {
-        reject(erro);
-      };
+    this.atualizarPreviewAtual();
+    this.arquivoCapaSelecionado = ficheiro;
+    this.imagemCapaPreview = URL.createObjectURL(ficheiro);
+    this.planoForm.patchValue({ imagem_capa: ficheiro.name });
 
-      reader.readAsDataURL(ficheiro);
-    });
+    input.value = '';
+  }
+
+  removerCapa(fileInput?: HTMLInputElement): void {
+    this.atualizarPreviewAtual();
+    this.arquivoCapaSelecionado = null;
+    this.imagemCapaPreview = null;
+    this.planoForm.patchValue({ imagem_capa: '' });
+
+    if (fileInput) {
+      fileInput.value = '';
+    }
   }
 }

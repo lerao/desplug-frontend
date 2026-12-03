@@ -17,7 +17,7 @@ describe('PerfilProfessorPage', () => {
     id: 1,
     name: 'Natália Firmino',
     email: 'natalia@email.com.br',
-    photo: null,
+    photo: 'http://foto.jpg',
     role: 'professor',
     secretaria: 'Secretaria Municipal de Educação',
     cidade: 'Afogados da Ingazeira',
@@ -55,8 +55,6 @@ describe('PerfilProfessorPage', () => {
   const perfilServiceMock = {
     getPerfil: () => of(mockPerfil),
     atualizarPerfil: () => of(mockPerfil),
-    uploadFoto: () => of({ photo: 'http://foto.jpg' }),
-    removerFoto: () => of({ photo: null }),
     atualizarSenha: () => of(undefined),
   };
 
@@ -144,6 +142,7 @@ describe('PerfilProfessorPage', () => {
     expect(component.previsualizarIniciais()).toBe('NF');
   });
 
+<<<<<<< HEAD
   it('deve listar os planos do professor com status real e link para detalhes', () => {
     expect(planoAulaServiceMock.getPlanosPorAutor).toHaveBeenCalledWith(1, 0, 50);
     expect(component.planos().length).toBe(1);
@@ -200,5 +199,16 @@ describe('PerfilProfessorPage', () => {
     expect(component.baixandoPdfId()).toBeNull();
     expect(component.pdfGeradoId()).toBeNull();
     expect(component.erroDownloadPorPlano()[77]).toContain('tempo limite');
+=======
+  it('deve exibir somente as iniciais no avatar', () => {
+    const avatar = fixture.nativeElement.querySelector('.avatar');
+
+    expect(avatar.textContent.trim()).toBe('NF');
+    expect(avatar.querySelector('img')).toBeNull();
+  });
+
+  it('não deve exibir notificações no cabeçalho', () => {
+    expect(fixture.nativeElement.querySelector('[name="notifications-outline"]')).toBeNull();
+>>>>>>> feat/upload_imagem
   });
 });
