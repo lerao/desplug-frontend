@@ -86,6 +86,10 @@ export class DetalhesPlanoPage {
     return Number.isInteger(id) && id > 0 ? id : null;
   }
 
+  getDownloadablePlanId(isLoading: boolean): number | null {
+    return isLoading || !this.professorLogado() ? null : this.planIdForDownload;
+  }
+
   isPdfGeneratedFor(planoId: number): boolean {
     return this.generatedPdfPlanId() === planoId;
   }
