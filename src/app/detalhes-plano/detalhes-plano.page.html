@@ -14,13 +14,6 @@
               ? 'PDF gerado'
               : 'Baixar plano de aula'
         "
-        [title]="
-          isDownloading()
-            ? 'Gerando PDF do plano'
-            : isPdfGeneratedFor(planoId)
-              ? 'PDF gerado'
-              : 'Baixar plano de aula'
-        "
         (click)="downloadPlan(planoId)"
       >
         <ion-spinner *ngIf="isDownloading(); else downloadIcon" slot="icon-only" name="crescent"></ion-spinner>
