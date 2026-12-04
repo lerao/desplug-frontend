@@ -75,6 +75,7 @@
         <ion-textarea
           class="title-input"
           aria-label="Título do plano"
+          placeholder="Digite o título do plano de aula"
           rows="1"
           autoGrow="true"
           [(ngModel)]="plan.title"
@@ -83,13 +84,13 @@
         <ion-textarea
           class="hero-summary"
           aria-label="Resumo do plano"
-          rows="1"
+          placeholder="Descreva um resumo claro do plano de aula"
+          rows="2"
           autoGrow="true"
           [(ngModel)]="plan.summary"
           (ionChange)="persistPlan()">
         </ion-textarea>
       </div>
-
     </article>
 
     <article class="plan-card">
@@ -102,6 +103,8 @@
           <ion-select
             label="Série"
             labelPlacement="stacked"
+            interface="popover"
+            [interfaceOptions]="selectPopoverOptions"
             [(ngModel)]="plan.grade"
             (ionChange)="updateTeachingStage()">
             @for (grade of gradesDisponiveis; track grade) {
@@ -114,6 +117,8 @@
           <ion-select
             label="Duração"
             labelPlacement="stacked"
+            interface="popover"
+            [interfaceOptions]="selectPopoverOptions"
             [(ngModel)]="plan.duration"
             (ionChange)="persistPlan()">
             @for (duration of duracoesDisponiveis; track duration) {
@@ -126,6 +131,8 @@
           <ion-select
             label="Tipo de atividade"
             labelPlacement="stacked"
+            interface="popover"
+            [interfaceOptions]="selectPopoverOptions"
             [(ngModel)]="plan.activityType"
             (ionChange)="persistPlan()">
             @for (type of tiposAtividadeDisponiveis; track type) {
@@ -136,14 +143,15 @@
       </div>
 
       <div class="plan-meta">
-        <div>
+        <div class="meta-static">
           <span>Etapa de ensino</span>
           <strong>{{ plan.teachingStage }}</strong>
         </div>
-        <div>
+        <div class="meta-field">
           <ion-input
             label="Componentes curriculares"
             labelPlacement="stacked"
+            placeholder="Ex.: Computação, Matemática"
             [(ngModel)]="curricularComponentsText"
             (ionChange)="persistPlan()">
           </ion-input>
@@ -155,7 +163,7 @@
       <div class="plan-card__header">
         <div>
           <h2>Contexto da adaptação</h2>
-          <p>Informe a realidade da turma para orientar a adaptação pedagógica.</p>
+          <p>Informações de apoio para orientar a adaptação pedagógica.</p>
         </div>
       </div>
 
@@ -163,7 +171,9 @@
         <ion-textarea
           label="Materiais concretos disponíveis"
           labelPlacement="stacked"
+          placeholder="Informe os materiais disponíveis, um por linha..."
           helperText="Informe os materiais disponíveis, um por linha."
+          rows="3"
           autoGrow="true"
           [(ngModel)]="availableMaterialsText"
           (ionChange)="persistPlan()">
@@ -174,18 +184,10 @@
         <ion-textarea
           label="Perfil e maturidade da turma"
           labelPlacement="stacked"
+          placeholder="Descreva características coletivas e necessidades pedagógicas da turma..."
+          rows="3"
           autoGrow="true"
           [(ngModel)]="plan.classProfile"
-          (ionChange)="persistPlan()">
-        </ion-textarea>
-      </div>
-
-      <div class="editable-field">
-        <ion-textarea
-          label="Instruções adicionais do professor"
-          labelPlacement="stacked"
-          autoGrow="true"
-          [(ngModel)]="plan.teacherInstructions"
           (ionChange)="persistPlan()">
         </ion-textarea>
       </div>
@@ -206,6 +208,8 @@
         <ion-select
           label="Selecione uma habilidade"
           labelPlacement="stacked"
+          interface="popover"
+          [interfaceOptions]="selectPopoverOptions"
           [(ngModel)]="selectedSkillCode"
           (ionChange)="persistPlan()">
           @for (skill of habilidadesDisponiveis; track skill.code) {
@@ -238,7 +242,8 @@
       <ion-textarea
         class="plan-editor"
         aria-label="Metodologia"
-        rows="1"
+        placeholder="Descreva a metodologia e as estratégias utilizadas durante a aula..."
+        rows="4"
         autoGrow="true"
         [(ngModel)]="plan.methodology"
         (ionChange)="persistPlan()">
@@ -255,8 +260,9 @@
       <ion-textarea
         class="plan-editor"
         aria-label="Materiais necessários"
+        placeholder="Liste os materiais necessários, um por linha..."
         helperText="Informe um material por linha."
-        rows="1"
+        rows="3"
         autoGrow="true"
         [(ngModel)]="materialsText"
         (ionChange)="persistPlan()">
@@ -273,7 +279,8 @@
       <ion-textarea
         class="plan-editor"
         aria-label="Critérios de avaliação"
-        rows="1"
+        placeholder="Descreva os critérios e instrumentos utilizados para avaliar a aprendizagem..."
+        rows="4"
         autoGrow="true"
         [(ngModel)]="plan.assessment"
         (ionChange)="persistPlan()">

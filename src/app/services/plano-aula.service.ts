@@ -210,6 +210,15 @@ export interface PageResponse<T> {
 
 const CHAVE_PLANO_BASE_ADAPTACAO = 'desplugai-plano-base-adaptacao';
 
+// PNG 1x1 válido (#3F92CD, 69 bytes) usado quando nenhuma imagem de capa é enviada,
+// evitando NullPointerException em imagemCapa.getBytes() no backend atual.
+const PNG_CAPA_PADRAO_BYTES = new Uint8Array([
+  137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82,
+  0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12,
+  73, 68, 65, 84, 120, 156, 99, 176, 159, 116, 22, 0, 2, 178, 1, 159,
+  231, 51, 227, 250, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96, 130
+]);
+
 @Injectable({
   providedIn: 'root'
 })
@@ -235,21 +244,13 @@ export class PlanoAulaService {
         id: sessao.usuarioId
       }
     };
-    
-    const formData = new FormData();
-    formData.append(
-      'dto',
-      new Blob([JSON.stringify(dadosUsuario)], { type: 'application/json' })
-    );
 
-    if (arquivoCapa) {
-      formData.append('imagemCapa', arquivoCapa, arquivoCapa.name);
-    }
+    const formData = this.montarFormDataPlano(dadosUsuario, arquivoCapa);
 
     return this.http.post<PlanoAulaResponse>(`${this.apiUrl}/plano-aula`, formData);
   }
 
-  atualizarPlano(id: number, dados: PlanoAulaRequest): Observable<PlanoAulaResponse> {
+  atualizarPlano(id: number, dados: PlanoAulaRequest, arquivoCapa?: File | null): Observable<PlanoAulaResponse> {
     if (!Number.isSafeInteger(id) || id <= 0) {
       return throwError(() => new Error('O identificador do plano de aula é inválido.'));
     }
@@ -269,7 +270,29 @@ export class PlanoAulaService {
       }
     };
 
-    return this.http.put<PlanoAulaResponse>(`${this.apiUrl}/plano-aula/${id}`, dadosUsuario);
+    const formData = this.montarFormDataPlano(dadosUsuario, arquivoCapa);
+
+    return this.http.put<PlanoAulaResponse>(`${this.apiUrl}/plano-aula/${id}`, formData);
+  }
+
+  private montarFormDataPlano(dadosUsuario: PlanoAulaRequest, arquivoCapa?: File | null): FormData {
+    const formData = new FormData();
+    const dtoBlob = new Blob([JSON.stringify(dadosUsuario)], {
+      type: 'application/json'
+    });
+    formData.append('dto', dtoBlob);
+
+    if (arquivoCapa instanceof Blob) {
+      const nomeArquivo = arquivoCapa instanceof File && arquivoCapa.name
+        ? arquivoCapa.name
+        : 'capa-plano.png';
+      formData.append('imagemCapa', arquivoCapa, nomeArquivo);
+    } else {
+      const capaPadrao = new Blob([PNG_CAPA_PADRAO_BYTES], { type: 'image/png' });
+      formData.append('imagemCapa', capaPadrao, 'capa-plano.png');
+    }
+
+    return formData;
   }
 
   // Buscar habilidades BNCC

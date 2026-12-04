@@ -24,7 +24,6 @@ export interface LessonPlan {
   materials: string[];
   availableMaterials: string[];
   classProfile: string;
-  teacherInstructions: string;
   assessment: string;
   generatedByAI: boolean;
   isDerived: boolean;
@@ -71,8 +70,6 @@ export function createDefaultLessonPlan(): LessonPlan {
     ],
     classProfile:
       "Turma do 6º ano organizada em grupos de quatro estudantes, com interesse por desafios e jogos de percurso.",
-    teacherInstructions:
-      "Priorizar a colaboração, o teste entre grupos e a revisão das instruções.",
     assessment:
       "Rubrica formativa: sequência lógica (constrói instruções em ordem e chega ao destino); depuração (identifica e corrige falhas); colaboração (participa e considera as contribuições do grupo). Registre evidências durante os testes e a síntese.",
     generatedByAI: true,
@@ -177,10 +174,6 @@ export function normalizeLessonPlan(value: unknown): LessonPlan {
       typeof stored.classProfile === "string"
         ? stored.classProfile
         : defaults.classProfile,
-    teacherInstructions:
-      typeof stored.teacherInstructions === "string"
-        ? stored.teacherInstructions
-        : defaults.teacherInstructions,
     assessment:
       typeof stored.assessment === "string"
         ? stored.assessment

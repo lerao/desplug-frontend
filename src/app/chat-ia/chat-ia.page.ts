@@ -50,9 +50,10 @@ interface ContextoAdaptacaoForm {
   tipoAtividade: string;
   componentesCurriculares: string;
   materiaisDisponiveis: string;
-  perfilTurma: string;
+  descricaoMetodologia: string;
   habilidadeFoco: string;
-  instrucoesProfessor: string;
+  descricaoCriteriosAvaliacao: string;
+  observacoes: string;
 }
 
 @Component({
@@ -110,6 +111,14 @@ export class ChatIaPage implements OnInit, AfterViewChecked {
     '3º ano do Ensino Médio'
   ];
 
+  readonly selectPopoverOptions = {
+    cssClass: 'desplugai-select-popover',
+    reference: 'trigger',
+    size: 'cover',
+    side: 'bottom',
+    alignment: 'start'
+  };
+
   readonly tiposAtividade = [
     'Plano de Aula',
     'Desplugada',
@@ -127,8 +136,9 @@ export class ChatIaPage implements OnInit, AfterViewChecked {
   componentesCurriculares = '';
   habilidadeFoco = '';
   materiaisDisponiveis = '';
-  perfilTurma = '';
-  instrucoesAdicionais = '';
+  descricaoMetodologia = '';
+  descricaoCriteriosAvaliacao = '';
+  observacoes = '';
   mensagem = '';
   carregando = false;
   carregandoHabilidades = false;
@@ -252,8 +262,9 @@ export class ChatIaPage implements OnInit, AfterViewChecked {
     this.componentesCurriculares = plano.componentesCurriculares ?? '';
     this.habilidadeFoco = plano.habilidadesBncc?.[0]?.codigo ?? '';
     this.materiaisDisponiveis = '';
-    this.perfilTurma = '';
-    this.instrucoesAdicionais = '';
+    this.descricaoMetodologia = '';
+    this.descricaoCriteriosAvaliacao = '';
+    this.observacoes = '';
     this.mensagens = [this.mensagemInicial(plano.titulo)];
     this.carregarHabilidades();
   }
@@ -279,6 +290,7 @@ export class ChatIaPage implements OnInit, AfterViewChecked {
       autor: 'ia'
     });
     this.precisaRolar = true;
+    this.cdr.markForCheck();
   }
 
   enviarMensagem(): void {
@@ -409,9 +421,10 @@ export class ChatIaPage implements OnInit, AfterViewChecked {
       tipoAtividade: this.tipoAtividade.trim(),
       componentesCurriculares: this.componentesCurriculares.trim(),
       materiaisDisponiveis: this.materiaisDisponiveis.trim(),
-      perfilTurma: this.perfilTurma.trim(),
+      descricaoMetodologia: this.descricaoMetodologia.trim(),
       habilidadeFoco: this.habilidadeFoco.trim(),
-      instrucoesProfessor: this.instrucoesAdicionais.trim()
+      descricaoCriteriosAvaliacao: this.descricaoCriteriosAvaliacao.trim(),
+      observacoes: this.observacoes.trim()
     };
 
     const instrucoes = [
@@ -432,7 +445,15 @@ export class ChatIaPage implements OnInit, AfterViewChecked {
       `Tipo de atividade: ${contexto.tipoAtividade}`,
       `Etapa identificada automaticamente pela série: ${teachingStageForGrade(contexto.serie)}`,
       `Componentes curriculares: ${contexto.componentesCurriculares}`,
-      `Orientações específicas do professor: ${contexto.instrucoesProfessor}`,
+      contexto.descricaoMetodologia
+        ? `Descrição da metodologia (oriente a elaboração das estratégias e atividades do plano): ${contexto.descricaoMetodologia}`
+        : '',
+      contexto.descricaoCriteriosAvaliacao
+        ? `Descrição dos critérios de avaliação (oriente a elaboração das formas e instrumentos de avaliação): ${contexto.descricaoCriteriosAvaliacao}`
+        : '',
+      contexto.observacoes
+        ? `Observações adicionais: ${contexto.observacoes}`
+        : '',
       ...this.mensagens
         .filter((item) => item.autor === 'usuario')
         .map((item) => `Orientação informada no chat: ${item.texto}`)
@@ -440,7 +461,7 @@ export class ChatIaPage implements OnInit, AfterViewChecked {
 
     const dados: AdaptacaoPlanoRequest = {
       materiaisDisponiveis: contexto.materiaisDisponiveis,
-      perfilTurma: contexto.perfilTurma,
+      perfilTurma: '',
       habilidadeFoco: contexto.habilidadeFoco,
       observacoesInstrucoes: instrucoes.join('\n')
     };
@@ -704,12 +725,14 @@ export class ChatIaPage implements OnInit, AfterViewChecked {
       ),
       metodologia: this.textoOu(
         resposta.metodologia,
+        contexto.descricaoMetodologia,
         planoBase.metodologia,
         planoBase.comoRealizar,
         'Desenvolvimento prático orientado pelo professor.'
       ),
       criteriosAvaliacao: this.textoOu(
         resposta.criteriosAvaliacao,
+        contexto.descricaoCriteriosAvaliacao,
         planoBase.criteriosAvaliacao,
         planoBase.descricaoCompleta?.replace(/^Critérios de avaliação:\s*/i, ''),
         'Avaliação formativa alinhada aos objetivos da aula.'
@@ -849,8 +872,8 @@ export class ChatIaPage implements OnInit, AfterViewChecked {
       texto:
         `Olá! Vamos adaptar seu plano de aula ${nomePlano}?\n\n` +
         'Vou ajudar você a personalizar esse planejamento de acordo com a realidade da sua turma. ' +
-        'Podemos modificar a série, os materiais disponíveis, o perfil dos estudantes, ' +
-        'as habilidades da BNCC e outras informações.',
+        'Podemos modificar a série, os materiais disponíveis, a metodologia, ' +
+        'os critérios de avaliação, as habilidades da BNCC e outras informações.',
       autor: 'ia'
     };
   }
@@ -990,13 +1013,10 @@ export class ChatIaPage implements OnInit, AfterViewChecked {
       : habilidadesFallback;
     const metodologia = this.textoOu(
       resposta.metodologia,
+      contexto.descricaoMetodologia,
       planoBase.metodologia,
       planoBase.comoRealizar
     );
-    const orientacoesChat = this.mensagens
-      .filter((item) => item.autor === 'usuario')
-      .map((item) => item.texto.trim())
-      .filter(Boolean);
     const tipoAtividadeResposta = resposta.tipoAtividade
       ? tiposAtividade[resposta.tipoAtividade]
       : '';
@@ -1034,13 +1054,10 @@ export class ChatIaPage implements OnInit, AfterViewChecked {
         )
       ),
       availableMaterials: this.separarLista(contexto.materiaisDisponiveis),
-      classProfile: contexto.perfilTurma,
-      teacherInstructions: [
-        contexto.instrucoesProfessor,
-        ...orientacoesChat
-      ].filter(Boolean).join('\n'),
+      classProfile: '',
       assessment: this.textoOu(
         resposta.criteriosAvaliacao,
+        contexto.descricaoCriteriosAvaliacao,
         planoBase.criteriosAvaliacao,
         planoBase.descricaoCompleta?.replace(/^Critérios de avaliação:\s*/i, '')
       ),

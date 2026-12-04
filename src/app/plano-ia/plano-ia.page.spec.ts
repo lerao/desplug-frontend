@@ -146,14 +146,24 @@ describe("PlanoIaPage", () => {
     expect(component.loadingPlan).toBe(false);
 
     const renderedText = (fixture.nativeElement as HTMLElement).textContent ?? "";
+    const renderedHtml = (fixture.nativeElement as HTMLElement).innerHTML;
     expect(renderedText).not.toContain("Justificativa da adaptação");
     expect(renderedText).not.toContain("Objetivo de aprendizagem");
     expect(renderedText).not.toContain("Passo a passo detalhado");
+    expect(renderedHtml).not.toContain("Instruções adicionais do professor");
+    expect(renderedHtml).not.toContain("Orientações do professor");
     expect(renderedText).toContain("Metodologia");
     expect(renderedText).toContain("Materiais necessários");
     expect(renderedText).toContain("Critérios de avaliação");
     expect(renderedText).toContain("Habilidade BNCC");
     expect(renderedText).toContain("Pendente de moderação");
+    expect(component.selectPopoverOptions).toEqual({
+      cssClass: "desplugai-select-popover",
+      reference: "trigger",
+      size: "cover",
+      side: "bottom",
+      alignment: "start",
+    });
   });
 
   it("opens confirmation popup and cancels without saving or redirecting when user chooses Cancelar", async () => {

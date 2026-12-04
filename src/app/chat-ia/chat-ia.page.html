@@ -110,6 +110,7 @@
               label="Ano/série da turma"
               labelPlacement="stacked"
               interface="popover"
+              [interfaceOptions]="selectPopoverOptions"
               placeholder="Selecione o ano"
               [(ngModel)]="serie">
               <ion-select-option value="__fundamental_i" disabled>
@@ -142,6 +143,7 @@
               label="Tipo de atividade"
               labelPlacement="stacked"
               interface="popover"
+              [interfaceOptions]="selectPopoverOptions"
               [(ngModel)]="tipoAtividade">
               @for (item of tiposAtividadeDisponiveis; track item) {
                 <ion-select-option [value]="item">{{ item }}</ion-select-option>
@@ -189,14 +191,16 @@
         <section class="adaptation-section" aria-labelledby="adaptation-info-title">
           <div class="section-heading">
             <h2 id="adaptation-info-title">Informações da adaptação</h2>
-            <p>Escolha o foco pedagógico e descreva a realidade da turma.</p>
+            <p>Escolha o foco pedagógico e descreva a metodologia e a avaliação desejadas.</p>
           </div>
 
-          <div class="adaptation-field-grid">
+          <div class="adaptation-field-grid adaptation-field-grid--single">
             <ion-select
+              class="bncc-select"
               label="Habilidade BNCC"
               labelPlacement="stacked"
               interface="popover"
+              [interfaceOptions]="selectPopoverOptions"
               [(ngModel)]="habilidadeFoco"
               [disabled]="carregandoHabilidades || habilidades.length === 0">
               @for (habilidade of habilidades; track habilidade.codigo) {
@@ -218,28 +222,40 @@
             label="Materiais disponíveis"
             labelPlacement="stacked"
             placeholder="Informe os materiais concretos disponíveis"
+            rows="3"
             autoGrow="true"
             [(ngModel)]="materiaisDisponiveis">
           </ion-textarea>
 
           <ion-textarea
-            label="Perfil da turma"
+            label="Descrição da metodologia"
             labelPlacement="stacked"
-            placeholder="Descreva características coletivas e necessidades pedagógicas"
+            placeholder="Descreva a metodologia que será utilizada para desenvolver a aula..."
+            rows="4"
             autoGrow="true"
-            [(ngModel)]="perfilTurma">
+            [(ngModel)]="descricaoMetodologia">
           </ion-textarea>
 
           <ion-textarea
-            label="Orientações e instruções do professor"
+            label="Descrição dos critérios de avaliação"
             labelPlacement="stacked"
-            placeholder="Inclua orientações específicas para a adaptação"
+            placeholder="Descreva os critérios e instrumentos que serão utilizados para avaliar a aprendizagem..."
+            rows="4"
             autoGrow="true"
-            [(ngModel)]="instrucoesAdicionais">
+            [(ngModel)]="descricaoCriteriosAvaliacao">
+          </ion-textarea>
+
+          <ion-textarea
+            label="Observações"
+            labelPlacement="stacked"
+            placeholder="Inclua observações adicionais para orientar a adaptação (opcional)..."
+            rows="3"
+            autoGrow="true"
+            [(ngModel)]="observacoes">
           </ion-textarea>
 
           <span class="privacy-notice">
-            Não inclua nomes de alunos nem dados pessoais identificáveis. Descreva apenas características coletivas da turma.
+            Não inclua nomes de alunos nem dados pessoais identificáveis. Descreva apenas informações pedagógicas e coletivas da aula.
           </span>
         </section>
 

@@ -162,8 +162,9 @@ describe('ChatIaPage', () => {
     component.componentesCurriculares = 'Computação';
     component.habilidadeFoco = 'EF07CO01';
     component.materiaisDisponiveis = 'Papel e lápis';
-    component.perfilTurma = 'Turma colaborativa';
-    component.instrucoesAdicionais = 'Incluir participação oral';
+    component.descricaoMetodologia = 'Estações rotativas com desafios desplugados em grupos de quatro estudantes.';
+    component.descricaoCriteriosAvaliacao = 'Rubrica formativa avaliando sequência lógica, depuração e colaboração.';
+    component.observacoes = 'Incluir fechamento oral coletivo';
     component.habilidades = [
       {
         id: 9,
@@ -183,9 +184,23 @@ describe('ChatIaPage', () => {
 
     expect(planoAulaService.adaptarPlano).toHaveBeenCalledWith(41, expect.objectContaining({
       materiaisDisponiveis: 'Papel e lápis',
-      perfilTurma: 'Turma colaborativa',
-      habilidadeFoco: 'EF07CO01'
+      perfilTurma: '',
+      habilidadeFoco: 'EF07CO01',
+      observacoesInstrucoes: expect.stringContaining('Estações rotativas com desafios desplugados')
     }));
+    const payloadAdaptar = planoAulaService.adaptarPlano.mock.calls[0][1] as Record<string, unknown>;
+    expect(Object.keys(payloadAdaptar).sort()).toEqual([
+      'habilidadeFoco',
+      'materiaisDisponiveis',
+      'observacoesInstrucoes',
+      'perfilTurma'
+    ]);
+    expect(String(payloadAdaptar['observacoesInstrucoes'])).toContain(
+      'Rubrica formativa avaliando sequência lógica, depuração e colaboração.'
+    );
+    expect(String(payloadAdaptar['observacoesInstrucoes'])).toContain(
+      'Incluir fechamento oral coletivo'
+    );
     expect(planoAulaService.cadastrarPlano).toHaveBeenCalledWith(expect.objectContaining({
       titulo: 'Plano adaptado pela IA',
       resumo: 'Resumo adaptado',
@@ -362,6 +377,80 @@ describe('ChatIaPage', () => {
     expect(navigateSpy).toHaveBeenCalledTimes(2);
     expect(navigateSpy).toHaveBeenLastCalledWith(['/plano-ia', 210008], expect.any(Object));
     expect(component.carregando).toBe(false);
+  });
+
+  it('replaces Perfil da turma and Orientações do professor with methodology and assessment description textareas and preserves them on fallback', async () => {
+    const planoBase = criarPlanoBase();
+    component.planoBase = planoBase;
+    component.erroContexto = '';
+    component.serie = '7º ano';
+    component.habilidadeFoco = 'EF06CO01';
+    component.iniciarAdaptacao();
+    fixture.componentRef.changeDetectorRef.detectChanges();
+
+    const hostEl = fixture.nativeElement as HTMLElement;
+    const html = hostEl.innerHTML;
+    expect(html).not.toContain('Perfil da turma');
+    expect(html).not.toContain('Orientações e instruções do professor');
+    expect(html).toContain('Descrição da metodologia');
+    expect(html).toContain('Descreva a metodologia que será utilizada para desenvolver a aula...');
+    expect(html).toContain('Descrição dos critérios de avaliação');
+    expect(html).toContain('Descreva os critérios e instrumentos que serão utilizados para avaliar a aprendizagem...');
+    expect(html).toContain('Observações');
+    expect(hostEl.querySelector('.adaptation-field-grid--single .bncc-select')).not.toBeNull();
+    expect(component.selectPopoverOptions).toEqual({
+      cssClass: 'desplugai-select-popover',
+      reference: 'trigger',
+      size: 'cover',
+      side: 'bottom',
+      alignment: 'start'
+    });
+
+    component.descricaoMetodologia = 'Metodologia personalizada pelo professor no Chat-IA.';
+    component.descricaoCriteriosAvaliacao = 'Avaliação prática com rubrica e autoavaliação.';
+    planoAulaService.adaptarPlano.mockReturnValue(of({
+      id: null,
+      titulo: 'Plano adaptado com fallback',
+      resumo: 'Resumo adaptado',
+      tipoAtividade: 'ATIVIDADE_DESPLUGADA',
+      etapaEnsino: 'FUNDAMENTAL_FINAIS',
+      anosIndicados: '7º ano',
+      duracao: '50 minutos',
+      statusPublicacao: 'PENDENTE_MODERACAO',
+      componentesCurriculares: 'Computação',
+      materiaisNecessarios: 'Cartões',
+      metodologia: '',
+      criteriosAvaliacao: ''
+    } as AdaptacaoPlanoResponse));
+    planoAulaService.cadastrarPlano.mockReturnValue(of({
+      id: 301,
+      titulo: 'Plano adaptado com fallback',
+      statusPublicacao: 'PENDENTE_MODERACAO'
+    }));
+
+    const navigateSpy = vi
+      .spyOn(TestBed.inject(Router), 'navigate')
+      .mockResolvedValue(true);
+
+    component.gerarPlanoAula();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(planoAulaService.cadastrarPlano).toHaveBeenCalledWith(expect.objectContaining({
+      metodologia: 'Metodologia personalizada pelo professor no Chat-IA.',
+      criteriosAvaliacao: 'Avaliação prática com rubrica e autoavaliação.'
+    }));
+    expect(navigateSpy).toHaveBeenCalledWith(
+      ['/plano-ia', 301],
+      expect.objectContaining({
+        state: {
+          planoAdaptado: expect.objectContaining({
+            id: 301,
+            methodology: 'Metodologia personalizada pelo professor no Chat-IA.',
+            assessment: 'Avaliação prática com rubrica e autoavaliação.'
+          })
+        }
+      })
+    );
   });
 });
 
