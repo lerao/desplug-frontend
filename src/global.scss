@@ -113,23 +113,160 @@
 }
 
 ion-modal.app-dialog-modal {
-  --width: min(315px, calc(100% - 32px));
+  --width: min(380px, calc(100% - 32px));
   --height: auto;
   --max-height: calc(100% - 48px);
-  --border-radius: 14px;
+  --border-radius: 16px;
   --background: transparent;
   --box-shadow: none;
 }
 
 ion-modal.app-dialog-modal::part(content) {
   overflow: visible;
-  border-radius: 14px;
+  border-radius: 16px;
   background: transparent;
   box-shadow: none;
 }
 
 ion-modal.app-dialog-modal::part(backdrop) {
-  background: rgb(0 0 0 / 58%);
+  background: rgb(15 23 42 / 54%);
   opacity: 1;
   backdrop-filter: blur(3px);
+}
+
+/* Padronização global de pop-ups de seleção (referência visual do pop-up da BNCC) */
+ion-popover.desplugai-select-popover,
+ion-popover.select-popover {
+  --min-width: min(260px, calc(100vw - 24px));
+  --max-width: calc(100vw - 24px);
+  --max-height: min(360px, 60vh);
+  --offset-y: 4px;
+  --background: var(--color-white, #ffffff);
+  --box-shadow: 0 12px 30px rgb(18 43 66 / 16%);
+}
+
+ion-popover.desplugai-select-popover::part(content),
+ion-popover.select-popover::part(content) {
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+  border: 1px solid var(--color-card-border, #d0e4f7);
+  border-radius: 14px;
+  background: var(--color-white, #ffffff);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+ion-popover.desplugai-select-popover ion-list,
+ion-popover.select-popover ion-list {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px;
+  background: var(--color-white, #ffffff);
+  overflow-x: hidden;
+}
+
+ion-popover.desplugai-select-popover ion-item,
+ion-popover.select-popover ion-item {
+  max-width: 100%;
+  box-sizing: border-box;
+  --background: transparent;
+  --background-hover: #f2f7fc;
+  --color: var(--color-text, #2d3b53);
+  --border-color: transparent;
+  --inner-border-width: 0;
+  --min-height: 44px;
+  --padding-start: 12px;
+  --inner-padding-end: 12px;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+ion-popover.desplugai-select-popover ion-item:last-child,
+ion-popover.select-popover ion-item:last-child {
+  margin-bottom: 0;
+}
+
+ion-popover.desplugai-select-popover ion-item.item-radio-checked,
+ion-popover.select-popover ion-item.item-radio-checked {
+  --background: var(--color-bg, #e7f3ff);
+  --color: #165c91;
+  font-weight: 600;
+}
+
+ion-popover.desplugai-select-popover ion-radio,
+ion-popover.select-popover ion-radio {
+  width: 100%;
+  max-width: 100%;
+  --color: #94a3b8;
+  --color-checked: var(--color-primary, #3f92cd);
+  white-space: normal;
+  line-height: 1.45;
+}
+
+ion-popover.desplugai-select-popover ion-radio::part(label),
+ion-popover.select-popover ion-radio::part(label),
+ion-popover.desplugai-select-popover ion-label,
+ion-popover.select-popover ion-label {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  line-height: 1.45;
+}
+
+ion-popover.desplugai-select-popover ion-item.item-disabled,
+ion-popover.select-popover ion-item.item-disabled {
+  opacity: 1;
+  --min-height: 30px;
+  --color: var(--color-primary-shade, #2672ad);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+ion-alert.desplugai-select-alert,
+ion-alert.select-alert {
+  --background: var(--color-white, #ffffff);
+  --width: min(420px, calc(100vw - 32px));
+  --max-width: calc(100vw - 32px);
+}
+
+ion-alert.desplugai-select-alert .alert-wrapper,
+ion-alert.select-alert .alert-wrapper {
+  border: 1px solid var(--color-card-border, #d0e4f7);
+  border-radius: 16px;
+  box-shadow: 0 12px 30px rgb(18 43 66 / 18%);
+}
+
+ion-alert.desplugai-select-alert .alert-title,
+ion-alert.select-alert .alert-title {
+  color: var(--color-text, #2d3b53);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+ion-alert.desplugai-select-alert .alert-radio-label,
+ion-alert.select-alert .alert-radio-label {
+  color: var(--color-text, #2d3b53);
+  font-size: 13px;
+  white-space: normal;
+  line-height: 1.45;
+}
+
+ion-alert.desplugai-select-alert [aria-checked="true"] .alert-radio-icon,
+ion-alert.select-alert [aria-checked="true"] .alert-radio-icon {
+  border-color: var(--color-primary, #3f92cd);
+}
+
+ion-alert.desplugai-select-alert .alert-radio-inner,
+ion-alert.select-alert .alert-radio-inner {
+  background-color: var(--color-primary, #3f92cd);
+}
+
+ion-alert.desplugai-select-alert .alert-button,
+ion-alert.select-alert .alert-button {
+  color: var(--color-primary, #3f92cd);
+  font-weight: 600;
 }

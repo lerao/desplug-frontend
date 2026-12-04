@@ -58,6 +58,14 @@ export class PlanoIaPage implements OnInit {
   private habilidadesCatalogo: HabilidadeBncc[] = [];
   private loadedPlanId: number | null = null;
 
+  readonly selectPopoverOptions = {
+    cssClass: "desplugai-select-popover",
+    reference: "trigger",
+    size: "cover",
+    side: "bottom",
+    alignment: "start",
+  };
+
   readonly grades = [
     "1º ano",
     "2º ano",
@@ -447,7 +455,6 @@ export class PlanoIaPage implements OnInit {
       materials,
       availableMaterials: contextoAuxiliar?.availableMaterials ?? [],
       classProfile: contextoAuxiliar?.classProfile ?? "",
-      teacherInstructions: contextoAuxiliar?.teacherInstructions ?? "",
       assessment,
       generatedByAI: planoApi.isGeradoIA ?? true,
       isDerived: planoApi.isDerivado ?? true,

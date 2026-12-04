@@ -169,7 +169,7 @@ export class PlanoFinalIaPage implements OnInit {
       font-size: 18pt;
       font-weight: bold;
     }
-    .desplug { color: #0f5d63; }
+    .desplug { color: #1b6ca8; }
     .ai { color: #ff8a00; }
     h1 {
       margin-bottom: 36pt;

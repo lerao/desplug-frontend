@@ -10,6 +10,22 @@ describe('PlanoAulaService', () => {
   let service: PlanoAulaService;
   let httpTestingController: HttpTestingController;
 
+  const readBlobAsText = (blob: Blob): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ''));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(blob);
+    });
+
+  const readBlobAsBytes = (blob: Blob): Promise<Uint8Array> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(new Uint8Array(reader.result as ArrayBuffer));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsArrayBuffer(blob);
+    });
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
@@ -44,7 +60,7 @@ describe('PlanoAulaService', () => {
     request.flush({ idPlano: 42, urlDownload: 'https://storage.example/plan.pdf' });
   });
 
-  it('posts a new adapted plan with authenticated author and planoOrigem', () => {
+  it('posts a new adapted plan as multipart/form-data with JSON dto part, valid PNG imagemCapa, authenticated author and planoOrigem', async () => {
     const request: PlanoAulaRequest = {
       titulo: 'Plano adaptado',
       resumo: 'Resumo adaptado',
@@ -70,7 +86,19 @@ describe('PlanoAulaService', () => {
 
     const req = httpTestingController.expectOne(`${environment.apiUrl}/plano-aula`);
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toMatchObject({
+    expect(req.request.headers.has('Content-Type')).toBe(false);
+    expect(req.request.body instanceof FormData).toBe(true);
+
+    const formData = req.request.body as FormData;
+    const dtoPart = formData.get('dto');
+    const imagemPart = formData.get('imagemCapa');
+    expect(dtoPart instanceof Blob).toBe(true);
+    expect((dtoPart as Blob).type).toBe('application/json');
+    expect(imagemPart instanceof Blob).toBe(true);
+    expect((imagemPart as Blob).type).toBe('image/png');
+
+    const dtoJson = JSON.parse(await readBlobAsText(dtoPart as Blob)) as Record<string, unknown>;
+    expect(dtoJson).toMatchObject({
       titulo: 'Plano adaptado',
       autor: { id: 41 },
       planoOrigem: { id: 12 },
@@ -78,10 +106,14 @@ describe('PlanoAulaService', () => {
       isGeradoIA: true,
       isDerivado: true
     });
+
+    const imgBytes = await readBlobAsBytes(imagemPart as Blob);
+    expect(Array.from(imgBytes.slice(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+
     req.flush({ id: 77, titulo: 'Plano adaptado', statusPublicacao: 'PENDENTE_MODERACAO' });
   });
 
-  it('updates an existing adapted plan via PUT keeping the same ID and authenticated author', () => {
+  it('updates an existing adapted plan via PUT multipart/form-data keeping the same ID and authenticated author', async () => {
     const request: PlanoAulaRequest = {
       titulo: 'Plano adaptado editado',
       resumo: 'Resumo editado',
@@ -107,7 +139,17 @@ describe('PlanoAulaService', () => {
 
     const req = httpTestingController.expectOne(`${environment.apiUrl}/plano-aula/77`);
     expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toMatchObject({
+    expect(req.request.headers.has('Content-Type')).toBe(false);
+    expect(req.request.body instanceof FormData).toBe(true);
+
+    const formData = req.request.body as FormData;
+    const dtoPart = formData.get('dto') as Blob;
+    const imagemPart = formData.get('imagemCapa') as Blob;
+    expect(dtoPart.type).toBe('application/json');
+    expect(imagemPart.type).toBe('image/png');
+
+    const dtoJson = JSON.parse(await readBlobAsText(dtoPart)) as Record<string, unknown>;
+    expect(dtoJson).toMatchObject({
       titulo: 'Plano adaptado editado',
       autor: { id: 41 },
       planoOrigem: { id: 12 },
@@ -117,12 +159,12 @@ describe('PlanoAulaService', () => {
     req.flush({ id: 77, titulo: 'Plano adaptado editado', statusPublicacao: 'PENDENTE_MODERACAO' });
   });
 
-  it('posts adaptation context to the base plan endpoint', () => {
+  it('posts adaptation context as JSON (not multipart) to the base plan endpoint', () => {
     service.adaptarPlano(12, {
       materiaisDisponiveis: 'Papel e caneta',
-      perfilTurma: 'Turma colaborativa',
+      perfilTurma: '',
       habilidadeFoco: 'EF06CO01',
-      observacoesInstrucoes: 'Adaptar para atividade desplugada'
+      observacoesInstrucoes: 'Descrição da metodologia: estações rotativas'
     }).subscribe((response) => {
       expect(response.id).toBeNull();
       expect(response.titulo).toBe('Prévia IA');
@@ -130,6 +172,13 @@ describe('PlanoAulaService', () => {
 
     const req = httpTestingController.expectOne(`${environment.apiUrl}/plano-aula/12/adaptar`);
     expect(req.request.method).toBe('POST');
+    expect(req.request.body instanceof FormData).toBe(false);
+    expect(req.request.body).toEqual({
+      materiaisDisponiveis: 'Papel e caneta',
+      perfilTurma: '',
+      habilidadeFoco: 'EF06CO01',
+      observacoesInstrucoes: 'Descrição da metodologia: estações rotativas'
+    });
     req.flush({
       id: null,
       titulo: 'Prévia IA',

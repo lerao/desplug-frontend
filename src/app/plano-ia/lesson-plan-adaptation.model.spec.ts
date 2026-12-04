@@ -20,6 +20,7 @@ describe("lesson plan adaptation model", () => {
     expect("reason" in plan).toBe(false);
     expect("objective" in plan).toBe(false);
     expect("steps" in plan).toBe(false);
+    expect("teacherInstructions" in plan).toBe(false);
   });
 
   it("migrates plans saved with the previous format and strips removed legacy fields cleanly", () => {
@@ -31,6 +32,7 @@ describe("lesson plan adaptation model", () => {
       methodology: "Metodologia preservada da resposta da API",
       reason: "Justificativa legada que deve ser ignorada",
       objective: "Objetivo legado que deve ser ignorado",
+      teacherInstructions: "Orientações legadas que devem ser ignoradas",
       steps: [{ title: "Etapa 1", time: "5 min", text: "Texto legado" }],
     });
 
@@ -43,6 +45,7 @@ describe("lesson plan adaptation model", () => {
     expect("reason" in plan).toBe(false);
     expect("objective" in plan).toBe(false);
     expect("steps" in plan).toBe(false);
+    expect("teacherInstructions" in plan).toBe(false);
   });
 
   it("maps each school year to the correct education stage", () => {
