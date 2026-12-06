@@ -46,13 +46,34 @@
       <div class="form-card">
         <h2 class="form-secao-titulo">IMAGEM DE CAPA</h2>
         <ion-label class="d-block mb-2">Imagem de capa</ion-label>
+
         <div class="upload-area" (click)="fileInput.click()">
           <ion-icon name="push-outline"></ion-icon>
-          <p>Clique para enviar uma imagem</p>
+          <p>{{ arquivoCapaSelecionado ? arquivoCapaSelecionado.name : 'Clique para enviar uma imagem' }}</p>
           <span>JPG, PNG ou WebP</span>
         </div>
-        <input type="file" #fileInput (change)="onFileSelected($event)" accept="image/jpeg, image/png, image/webp"
+
+        <input type="file" #fileInput (change)="imagemSelecionada($event)" accept="image/jpeg, image/png, image/webp"
           hidden>
+
+        <div class="capa-preview mt-3" *ngIf="arquivoCapaSelecionado">
+          <img [src]="imagemCapaPreview ?? logoCapa" (error)="imagemCapaPreview = logoCapa"
+            alt="Prévia da capa do plano" />
+
+          <div class="capa-acoes">
+            <ion-button type="button" fill="outline" size="small" class="btn-trocar-capa"
+              (click)="fileInput.value = ''; fileInput.click()">
+              <ion-icon name="refresh-outline" slot="start"></ion-icon>
+              Trocar
+            </ion-button>
+
+            <ion-button type="button" fill="outline" size="small" class="btn-remover-capa"
+              (click)="removerCapa(fileInput)">
+              <ion-icon name="trash-outline" slot="start"></ion-icon>
+              Remover
+            </ion-button>
+          </div>
+        </div>
       </div>
     </div>
 

@@ -113,6 +113,44 @@ describe('PlanoAulaService', () => {
     req.flush({ id: 77, titulo: 'Plano adaptado', statusPublicacao: 'PENDENTE_MODERACAO' });
   });
 
+  it('posts a new plan preserving an explicit cover File passed as arquivoCapa', () => {
+    const request: PlanoAulaRequest = {
+      titulo: 'Plano com capa personalizada',
+      resumo: 'Resumo com capa',
+      tipoAtividade: 'PLANO_AULA',
+      etapaEnsino: 'FUNDAMENTAL_FINAIS',
+      anosIndicados: '7º ano',
+      duracao: '50 minutos',
+      componentesCurriculares: 'Computação',
+      materiaisNecessarios: 'Papel',
+      metodologia: 'Metodologia prática',
+      criteriosAvaliacao: 'Avaliação formativa',
+      imagemCapa: '',
+      habilidadesPlano: [{ habilidade: { id: 8 } }],
+      isGeradoIA: false,
+      isDerivado: false
+    };
+    const arquivoCapa = new File([new Uint8Array([137, 80, 78, 71])], 'capa-customizada.png', {
+      type: 'image/png'
+    });
+
+    service.cadastrarPlano(request, arquivoCapa).subscribe((response) => {
+      expect(response.id).toBe(88);
+    });
+
+    const req = httpTestingController.expectOne(`${environment.apiUrl}/plano-aula`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.headers.has('Content-Type')).toBe(false);
+    expect(req.request.body instanceof FormData).toBe(true);
+
+    const formData = req.request.body as FormData;
+    const imagemPart = formData.get('imagemCapa') as File;
+    expect(imagemPart).toBeInstanceOf(File);
+    expect(imagemPart.name).toBe('capa-customizada.png');
+    expect(imagemPart.type).toBe('image/png');
+    req.flush({ id: 88, titulo: 'Plano com capa personalizada', statusPublicacao: 'PENDENTE_MODERACAO' });
+  });
+
   it('updates an existing adapted plan via PUT multipart/form-data keeping the same ID and authenticated author', async () => {
     const request: PlanoAulaRequest = {
       titulo: 'Plano adaptado editado',

@@ -228,7 +228,7 @@ export class PlanoAulaService {
 
   constructor(private http: HttpClient, private authService: AuthService) { }
 
-  cadastrarPlano(dados: PlanoAulaRequest, imagemCapa?: File | null): Observable<PlanoAulaResponse> {
+  cadastrarPlano(dados: PlanoAulaRequest, arquivoCapa?: File | null): Observable<PlanoAulaResponse> {
 
     const sessao = this.authService.sessaoAtual();
 
@@ -245,12 +245,12 @@ export class PlanoAulaService {
       }
     };
 
-    const formData = this.montarFormDataPlano(dadosUsuario, imagemCapa);
+    const formData = this.montarFormDataPlano(dadosUsuario, arquivoCapa);
 
     return this.http.post<PlanoAulaResponse>(`${this.apiUrl}/plano-aula`, formData);
   }
 
-  atualizarPlano(id: number, dados: PlanoAulaRequest, imagemCapa?: File | null): Observable<PlanoAulaResponse> {
+  atualizarPlano(id: number, dados: PlanoAulaRequest, arquivoCapa?: File | null): Observable<PlanoAulaResponse> {
     if (!Number.isSafeInteger(id) || id <= 0) {
       return throwError(() => new Error('O identificador do plano de aula é inválido.'));
     }
@@ -270,23 +270,23 @@ export class PlanoAulaService {
       }
     };
 
-    const formData = this.montarFormDataPlano(dadosUsuario, imagemCapa);
+    const formData = this.montarFormDataPlano(dadosUsuario, arquivoCapa);
 
     return this.http.put<PlanoAulaResponse>(`${this.apiUrl}/plano-aula/${id}`, formData);
   }
 
-  private montarFormDataPlano(dadosUsuario: PlanoAulaRequest, imagemCapa?: File | null): FormData {
+  private montarFormDataPlano(dadosUsuario: PlanoAulaRequest, arquivoCapa?: File | null): FormData {
     const formData = new FormData();
     const dtoBlob = new Blob([JSON.stringify(dadosUsuario)], {
       type: 'application/json'
     });
     formData.append('dto', dtoBlob);
 
-    if (imagemCapa instanceof Blob) {
-      const nomeArquivo = imagemCapa instanceof File && imagemCapa.name
-        ? imagemCapa.name
+    if (arquivoCapa instanceof Blob) {
+      const nomeArquivo = arquivoCapa instanceof File && arquivoCapa.name
+        ? arquivoCapa.name
         : 'capa-plano.png';
-      formData.append('imagemCapa', imagemCapa, nomeArquivo);
+      formData.append('imagemCapa', arquivoCapa, nomeArquivo);
     } else {
       const capaPadrao = new Blob([PNG_CAPA_PADRAO_BYTES], { type: 'image/png' });
       formData.append('imagemCapa', capaPadrao, 'capa-plano.png');
