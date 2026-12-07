@@ -225,15 +225,10 @@ ion-button:focus-visible {
   overflow-wrap: anywhere;
 }
 
-.download-hint,
 .download-error {
   margin: 8px 0 0;
   font-size: 12px;
   line-height: 1.5;
-}
-
-.download-hint {
-  color: var(--color-text-muted);
 }
 
 .download-error {
