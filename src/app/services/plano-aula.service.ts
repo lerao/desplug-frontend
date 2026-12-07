@@ -1,4 +1,3 @@
-
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map, throwError } from 'rxjs';
@@ -62,6 +61,7 @@ export interface PlanoAulaApiResponse {
   titulo: string;
   resumo: string;
   totalFavoritos?: number;
+  quantidadeFavoritos?: number;
   tipoAtividade: TipoAtividade;
   etapaEnsino: EtapaEnsino;
   statusPublicacao: string;
@@ -188,7 +188,7 @@ export class PlanoAulaService {
         id: sessao.usuarioId
       }
     };
-    
+
     const formData = new FormData();
     formData.append(
       'dto',
@@ -214,16 +214,24 @@ export class PlanoAulaService {
   }
 
   // Buscar todos os planos para a tela de visitante (temporário) - alterar para que aceite apenas planos com status "Publicado" 
+
   getPlanos(page: number = 0, size: number = 10): Observable<PageResponse<PlanoAula>> {
-    const params = new HttpParams().set('page', page.toString()).set('size', size.toString());
+    const params = new HttpParams()
+      .set('page', page.toString())
+      .set('size', size.toString());
 
     return this.http.get<PageResponse<PlanoAulaApiResponse>>(
       `${this.apiUrl}/plano-aula`, { params }
     ).pipe(
-      map(resposta => ({
-        ...resposta,
-        content: resposta.content.map(plano => this.montarPlano(plano))
-      }))
+      map(resposta => {
+        const planosConvertidos = resposta.content.map(plano =>
+          this.montarPlano(plano)
+        );
+        return {
+          ...resposta,
+          content: planosConvertidos
+        };
+      })
     );
   }
 
@@ -289,6 +297,9 @@ export class PlanoAulaService {
     const habilidades = (plano.habilidadesPlano ?? []).map(item => item.habilidade).filter((hab): hab is HabilidadeBncc => !!hab);
 
     const eixoPrincipal = habilidades[0]?.eixoComputacao;
+    const totalCurtidas = Number(
+      plano.totalFavoritos ?? plano.quantidadeFavoritos ?? 0
+    );
 
     return {
       id: plano.id,
@@ -316,9 +327,8 @@ export class PlanoAulaService {
         email: plano.autor?.email ?? ''
       },
 
-      quantidadeFavoritos: plano.totalFavoritos ?? 0,
+      quantidadeFavoritos: totalCurtidas,
       quantidadeAdaptacoes: 0,
-
       isGeradoIA: plano.isGeradoIA ?? false,
       dataCriacao: plano.dataCriacao,
 
@@ -480,14 +490,21 @@ export class PlanoAulaService {
       params = params.append('orderBy', filtros.orderBy);
     }
 
-    return this.http.get<PageResponse<PlanoAulaApiResponse>>(
+      return this.http.get<PageResponse<PlanoAulaApiResponse>>(
       `${this.apiUrl}/plano-aula/pesquisar`,
       { params }
     ).pipe(
-      map(resposta => ({
-        ...resposta,
-        content: resposta.content.map(plano => this.montarPlano(plano))
-      }))
+      map(resposta => {
+        
+        const planosConvertidos = resposta.content.map(plano =>
+          this.montarPlano(plano)
+        );
+
+        return {
+          ...resposta,
+          content: planosConvertidos
+        };
+      })
     );
   }
 }

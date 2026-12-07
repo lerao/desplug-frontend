@@ -46,6 +46,14 @@ export class VisitantePage {
           this.totalPaginas = resposta.totalPages;
           this.totalElementos = resposta.totalElements;
 
+          console.table(
+            resposta.content.map(plano => ({
+              id: plano.id,
+              titulo: plano.titulo,
+              quantidadeFavoritos: plano.quantidadeFavoritos
+            }))
+          );
+
           return resposta.content;
         }),
         catchError(err => {
@@ -122,7 +130,7 @@ export class VisitantePage {
 
   aplicarFiltros() {
     this.abrirFiltro = false;
-    this.realizarBusca(0); 
+    this.realizarBusca(0);
   }
 
   limparFiltros() {
