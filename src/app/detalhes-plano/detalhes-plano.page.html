@@ -36,7 +36,6 @@
     </div>
 
     <div *ngIf="!status.carregando && professorLogado() && planIdForDownload" class="download-feedback">
-      <p class="download-hint">A primeira geração pode demorar um pouco mais.</p>
       <p *ngIf="downloadError() as error" class="download-error" role="alert">{{ error }}</p>
     </div>
 
